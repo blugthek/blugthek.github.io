@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Item Checker | Cabal Mobile Tools</title>
+</head>
+<body>
+  <main>
+    <nav aria-label="Main navigation"><a href="../index.html">Cabal Mobile Tools</a></nav>
+    <h1>Item Checker</h1>
+    <form id="checker">
+      <p><label for="inventory">Paste an [EventInventoryItem] export</label></p>
+      <textarea id="inventory" rows="10" cols="60" style="box-sizing: border-box; max-width: 100%" required></textarea>
+      <p><button type="submit">Check format</button></p>
+    </form>
+    <p id="result" role="status"></p>
+    <noscript><p>JavaScript is required to check the format.</p></noscript>
+  </main>
+  <script src="../modules/lazy-loader.js"></script>
+  <script>
+    const checker = document.querySelector('#checker');
+    const inventory = document.querySelector('#inventory');
+    const result = document.querySelector('#result');
+    const checkButton = checker.querySelector('button');
+
+    checker.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      checkButton.disabled = true;
+      result.textContent = 'Checking format…';
+      const input = inventory.value;
+
+      try {
+        await globalThis.loadScript('./checker.js');
+        result.textContent = globalThis.checkEventInventory(input);
+      } catch {
+        result.textContent = 'The checker could not run. Try again.';
+      } finally {
+        checkButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
