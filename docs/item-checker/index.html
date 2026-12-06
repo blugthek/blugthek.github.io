@@ -3,42 +3,128 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Item Checker | Cabal Mobile Tools</title>
+  <title>Item Dashboard | Cabal Mobile Tools</title>
+  <link rel="stylesheet" href="../styles.css">
+  <script defer src="../modules/lazy-loader.js"></script>
+  <script defer src="./dashboard.js"></script>
 </head>
 <body>
-  <main>
-    <nav aria-label="Main navigation"><a href="../../index.html">Cabal Mobile Tools</a></nav>
-    <h1>Item Checker</h1>
-    <form id="checker">
-      <p><label for="inventory">Paste an [EventInventoryItem] export</label></p>
-      <textarea id="inventory" rows="10" cols="60" style="box-sizing: border-box; max-width: 100%" required></textarea>
-      <p><button type="submit">Check format</button></p>
-    </form>
-    <p id="result" role="status"></p>
-    <noscript><p>JavaScript is required to check the format.</p></noscript>
+  <header class="site-header">
+    <div class="wrap topbar">
+      <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>Cabal Mobile Tools</a>
+      <a class="current-page" href="./index.html" aria-current="page">Dashboard</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="dashboard-heading" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Catalogue &amp; codecs</p>
+        <h1 id="page-title">Item Dashboard</h1>
+        <p class="lead">Look up base IDs and check how item codes are packed.</p>
+      </div>
+      <dl class="metrics" aria-label="Catalogue totals">
+        <div><dt>Rows</dt><dd id="row-count">—</dd></div>
+        <div><dt>Unique IDs</dt><dd id="id-count">—</dd></div>
+        <div><dt>Unnamed IDs</dt><dd id="unnamed-count">—</dd></div>
+      </dl>
+    </section>
+    <nav class="section-nav" aria-label="Dashboard tools">
+      <a href="#lookup">Item lookup</a>
+      <a href="#kind">ItemKind</a>
+      <a href="#option">ItemOption</a>
+      <a href="#rewards">Reward format</a>
+    </nav>
+
+    <section id="lookup" class="tool-section panel">
+      <h2>Item lookup</h2>
+      <label for="search">Item name, base ID, or ItemKind</label>
+      <div class="search-bar">
+        <input id="search" type="search" placeholder="e.g. Palladium Orb or 67195260" disabled autocomplete="off">
+        <button id="clear-search" type="button" disabled>Clear</button>
+      </div>
+      <p id="lookup-status" role="status">Loading the catalogue…</p>
+      <div id="table-wrap" class="table-wrap" hidden>
+        <table>
+          <thead><tr><th scope="col">Item name</th><th scope="col">Base ID</th><th scope="col">Action</th></tr></thead>
+          <tbody id="item-results"></tbody>
+        </table>
+      </div>
+      <div id="pagination" class="pagination" hidden>
+        <button id="prev-page" type="button">Previous</button>
+        <span id="page-label"></span>
+        <button id="next-page" type="button">Next</button>
+      </div>
+      <noscript><p>Enable JavaScript to use the item dashboard.</p></noscript>
+    </section>
+
+    <section id="kind" class="tool-section">
+      <h2>ItemKind</h2>
+      <p class="section-caption">Normal and Chaos share one upgrade field. Interpret it using the item family.</p>
+      <div class="tool-grid">
+        <form id="decode-kind" class="panel">
+          <h3>Decode ItemKind</h3>
+          <label for="kind-value">ItemKind</label>
+          <input id="kind-value" name="kind" placeholder="67195260 or 0x401517C" required autocomplete="off">
+          <button class="primary" type="submit">Decode</button>
+          <div id="decode-kind-result" class="result" role="status" hidden></div>
+        </form>
+        <form id="encode-kind" class="panel">
+          <h3>Encode ItemKind</h3>
+          <label for="encode-id">Base Item ID</label>
+          <input id="encode-id" name="id" placeholder="67109244" required autocomplete="off">
+          <div class="field-grid">
+            <label>Normal / Chaos<input name="upgradeLevel" type="number" min="0" max="31" value="0" required></label>
+            <label>Extreme<input name="extreme" type="number" min="0" max="15" value="0" required></label>
+            <label>Divine<input name="divine" type="number" min="0" max="15" value="0" required></label>
+          </div>
+          <fieldset class="flags">
+            <legend>Flags</legend>
+            <label><input name="accountsBelonging" type="checkbox"> Account belonging</label>
+            <label><input name="characterAttribution" type="checkbox"> Character attribution</label>
+            <label><input name="special" type="checkbox"> Special</label>
+          </fieldset>
+          <button class="primary" type="submit">Encode</button>
+          <div id="encode-kind-result" class="result" role="status" hidden></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="option" class="tool-section">
+      <h2>ItemOption</h2>
+      <p class="section-caption">Choose the format for the item family before decoding or encoding a value.</p>
+      <form id="option-form" class="panel">
+        <div class="field-grid option-selects">
+          <label>Action<select id="option-action" name="action">
+            <option value="decode">Decode</option>
+            <option value="encode">Encode</option>
+          </select></label>
+          <label>Format<select id="option-mode" name="mode">
+            <option value="raw">Raw value</option>
+            <option value="none">None (zero)</option>
+            <option value="stack">Stack quantity</option>
+            <option value="scroll">Scroll (Force Code)</option>
+            <option value="stored">Stored value + quantity</option>
+            <option value="epic">Epic and slots</option>
+            <option value="unique">Unique slots</option>
+          </select></label>
+        </div>
+        <div id="option-fields" class="field-grid"></div>
+        <p id="option-warning" class="hint" hidden></p>
+        <button id="run-option" class="primary" type="submit">Decode option</button>
+        <div id="option-result" class="result" role="status" hidden></div>
+      </form>
+    </section>
+
+    <section id="rewards" class="tool-section">
+      <h2>Reward format</h2>
+      <form id="checker" class="panel">
+        <label for="inventory">Paste a tab-separated [EventInventoryItem] export</label>
+        <textarea id="inventory" rows="8" required spellcheck="false"></textarea>
+        <button class="primary" type="submit">Check format</button>
+        <div id="result" class="result" role="status" hidden></div>
+      </form>
+    </section>
   </main>
-  <script src="../modules/lazy-loader.js"></script>
-  <script>
-    const checker = document.querySelector('#checker');
-    const inventory = document.querySelector('#inventory');
-    const result = document.querySelector('#result');
-    const checkButton = checker.querySelector('button');
-
-    checker.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      checkButton.disabled = true;
-      result.textContent = 'Checking format…';
-      const input = inventory.value;
-
-      try {
-        await globalThis.loadScript('./checker.js');
-        result.textContent = globalThis.checkEventInventory(input);
-      } catch {
-        result.textContent = 'The checker could not run. Try again.';
-      } finally {
-        checkButton.disabled = false;
-      }
-    });
-  </script>
+  <footer class="wrap site-footer"><a href="../../index.html">Cabal Mobile Tools</a></footer>
 </body>
 </html>

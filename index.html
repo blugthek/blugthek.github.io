@@ -4,16 +4,50 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cabal Mobile Tools</title>
+  <link rel="stylesheet" href="./docs/styles.css">
 </head>
-<body>
-  <main>
-    <h1>Cabal Mobile Tools</h1>
-    <nav aria-label="Tools">
-      <ul>
-        <li><a href="./docs/item-checker/index.html">Item checker</a></li>
-        <li><a href="./docs/modules/lazy-loader.js">Lazy-loader JavaScript</a></li>
-      </ul>
-    </nav>
+<body class="landing">
+  <header class="site-header">
+    <div class="wrap topbar">
+      <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"></span>Cabal Mobile Tools</a>
+      <nav class="top-links" aria-label="Tools">
+        <a href="./docs/item-checker/index.html">Item dashboard</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="landing-hero">
+      <div>
+        <p class="eyebrow">Cabal Mobile</p>
+        <h1>Item QA<br>Dashboard</h1>
+        <p class="lead">Find item IDs, inspect packed codes, and check reward exports in your browser.</p>
+        <a class="button primary" href="./docs/item-checker/index.html">Open the dashboard</a>
+      </div>
+      <div class="hero-preview">
+        <span class="preview-label">ItemKind decode</span>
+        <span class="preview-number">67195260</span>
+        <dl>
+          <div><dt>Item ID</dt><dd>67109244</dd></div>
+          <div><dt>Shared upgrade level</dt><dd>+10</dd></div>
+          <div><dt>Account belonging</dt><dd>On</dd></div>
+        </dl>
+      </div>
+    </section>
+    <section class="landing-links" aria-label="Dashboard tools">
+      <a class="panel" href="./docs/item-checker/index.html#lookup">
+        <strong>Item lookup</strong>
+        <span>Search by name, base ID, or ItemKind.</span>
+      </a>
+      <a class="panel" href="./docs/item-checker/index.html#kind">
+        <strong>ItemKind and ItemOption</strong>
+        <span>Decode existing codes or generate new ones.</span>
+      </a>
+      <a class="panel" href="./docs/item-checker/index.html#rewards">
+        <strong>Reward format check</strong>
+        <span>Check tab-separated event inventory rows.</span>
+      </a>
+    </section>
   </main>
+  <footer class="wrap site-footer"><a href="./docs/modules/lazy-loader.js">Lazy-loader JavaScript</a></footer>
 </body>
 </html>
