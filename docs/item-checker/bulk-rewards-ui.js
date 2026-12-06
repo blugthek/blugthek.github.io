@@ -8,6 +8,7 @@
   const table = $('bulk-rows');
   const summary = $('bulk-summary');
   const loadButton = form.querySelector('button[type=submit]');
+  const appendButton = $('append-reward-paste');
   const recheck = $('bulk-recheck');
   const exportButton = $('bulk-export');
   const exportOutput = $('bulk-output');
@@ -15,6 +16,10 @@
   const excelStatus = $('bulk-excel-status');
   const excelText = $('bulk-excel-fallback');
   const errorOutput = $('bulk-import-error');
+  const builder = $('reward-builder-form');
+  const builderResult = $('builder-result');
+  const builderButton = $('add-reward');
+  const durationSelect = $('reward-duration');
   let tools;
   let rows = [];
   let checked = [];
@@ -37,6 +42,7 @@
         kind: globalThis.cabalItemKind,
         catalogue: new Map(globalThis.cabalItemCatalog.items),
       };
+      tools.periods = new Map(tools.bulk.rewardPeriods(tools.kind));
     }
     return tools;
   }
@@ -44,6 +50,15 @@
   function setImportError(message) {
     errorOutput.textContent = message;
     errorOutput.hidden = !message;
+  }
+
+  function readRows() {
+    return rows.map(({ inputs }) => inputs.map(input => input.value));
+  }
+
+  function replaceRows(values) {
+    showRows(values, tools.bulk.columns);
+    checkRows();
   }
 
   function showRows(values, columns) {
@@ -75,15 +90,30 @@
         tr.append(cell);
         return input;
       });
-      const status = create('td');
+      const actionCell = create('td');
+      const status = create('div');
       status.className = 'bulk-status';
-      tr.append(status);
+      const remove = create('button', 'Remove');
+      remove.type = 'button';
+      remove.className = 'bulk-remove';
+      remove.setAttribute('aria-label', 'Remove reward row ' + (index + 1));
+      remove.addEventListener('click', () => {
+        const current = readRows();
+        current.splice(index, 1);
+        replaceRows(current);
+        const next = table.querySelectorAll('.bulk-remove')[Math.min(index, current.length - 1)];
+        (next ?? loadButton).focus();
+      });
+      actionCell.append(status, remove);
+      tr.append(actionCell);
       return { tr, inputs, status };
     });
     const fragment = document.createDocumentFragment();
     for (const { tr } of rows) fragment.append(tr);
     table.replaceChildren(fragment);
-    grid.hidden = false;
+    grid.hidden = !rows.length;
+    appendButton.hidden = !rows.length;
+    $('view-rewards').hidden = !rows.length;
   }
 
   function setStatus(cell, level, label, messages = []) {
@@ -109,7 +139,7 @@
     summary.textContent = rows.length + ' rows · ' + totals.pass + ' passed · ' + totals.review +
       ' to review · ' + totals.error + ' to fix';
     recheck.disabled = true;
-    exportButton.disabled = totals.error > 0;
+    exportButton.disabled = !checked.length || totals.error > 0;
     exportOutput.hidden = true;
   }
 
@@ -118,14 +148,16 @@
     const text = paste.value;
     setImportError('');
     loadButton.disabled = true;
+    appendButton.disabled = true;
     try {
-      const { bulk } = await loadTools();
-      showRows(bulk.parseRewardRows(text), bulk.columns);
-      checkRows();
+      const { bulk, kind, catalogue, periods } = await loadTools();
+      const imported = bulk.parseRewardRows(text).map(row => bulk.fillRewardRow(row, kind, catalogue, periods));
+      replaceRows(event.submitter === appendButton ? [...readRows(), ...imported] : imported);
     } catch (error) {
       setImportError(error.message);
     } finally {
       loadButton.disabled = false;
+      appendButton.disabled = false;
     }
   });
 
@@ -150,6 +182,77 @@
   });
 
   recheck.addEventListener('click', checkRows);
+
+  function builderStatus(message, error = false) {
+    builderResult.textContent = message;
+    builderResult.classList.toggle('has-error', error);
+    builderResult.hidden = !message;
+  }
+
+  loadTools().then(({ periods }) => {
+    for (const [index, label] of periods) {
+      const option = create('option', label + ' · ' + index);
+      option.value = index;
+      durationSelect.append(option);
+    }
+    durationSelect.disabled = false;
+    builderButton.disabled = false;
+  }).catch(error => builderStatus(error.message, true));
+
+  function focusBuilder(field) {
+    $('reward-builder').scrollIntoView();
+    field.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('reward-item-selected', ({ detail }) => {
+    $('reward-item-id').value = detail.id;
+    $('reward-item-name').value = detail.name;
+    builderStatus('');
+    focusBuilder($('reward-item-id'));
+  });
+
+  document.addEventListener('reward-option-selected', ({ detail }) => {
+    $('reward-option').value = detail.value;
+    builderStatus('');
+    focusBuilder($('reward-option'));
+  });
+
+  $('reward-stackable').addEventListener('change', event => {
+    const stackable = event.target.checked;
+    $('reward-option-label').textContent = stackable ? 'Stack quantity (ItemOption)' : 'ItemOption';
+    if (stackable && $('reward-option').value === '0') $('reward-option').value = '1';
+  });
+
+  builder.addEventListener('input', () => builderStatus(''));
+  builder.addEventListener('submit', event => {
+    event.preventDefault();
+    const fields = new FormData(builder);
+    const { bulk, kind, catalogue, periods } = tools;
+    try {
+      const row = bulk.buildRewardRow({
+        itemIndex: fields.get('itemIndex'),
+        itemOption: fields.get('itemOption'),
+        duration: fields.get('duration'),
+        amount: fields.get('amount'),
+        name: fields.get('name'),
+        stackable: fields.has('stackable'),
+        movable: fields.has('movable'),
+        modifiers: {
+          upgradeLevel: fields.get('upgradeLevel'),
+          extreme: fields.get('extreme'),
+          divine: fields.get('divine'),
+          accountsBelonging: fields.has('accountsBelonging'),
+          characterAttribution: fields.has('characterAttribution'),
+          special: fields.has('special'),
+        },
+      }, kind, catalogue, periods);
+      replaceRows([...readRows(), row]);
+      builderStatus('Added row ' + rows.length + ' · ' + (row[6] || 'Item ID ' + row[1]));
+    } catch (error) {
+      builderStatus(error.message, true);
+    }
+  });
+
   exportButton.addEventListener('click', () => {
     exportText.value = tools.bulk.buildRewardExport(checked);
     $('bulk-copy-status').textContent = '';
@@ -175,8 +278,7 @@
   });
 
   $('bulk-copy-excel').addEventListener('click', () => {
-    const values = rows.map(({ inputs }) => inputs.map(input => input.value));
-    const text = tools.bulk.buildExcelRows(values, { includeHeaders: $('bulk-excel-headers').checked });
+    const text = tools.bulk.buildExcelRows(readRows(), { includeHeaders: $('bulk-excel-headers').checked });
     excelText.hidden = true;
     copyText(text, excelStatus, () => {
       excelText.value = text;

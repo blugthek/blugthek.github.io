@@ -289,3 +289,12 @@ legend, .hint { font-size: .85rem; color: var(--muted); }
 #bulk-output { margin-top: .85rem; }
 #bulk-tsv { display: block; margin: .35rem 0 .55rem; }
 #bulk-copy-status { margin-left: .5rem; color: var(--muted); font-size: .85rem; }
+.builder-actions, .lookup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.lookup-actions { flex-wrap: nowrap; }
+#builder-result { color: var(--muted); }
+#builder-result.has-error { color: var(--error); }
+#bulk-grid { scroll-margin-top: 1rem; }
+.bulk-remove { margin-top: .3rem; min-height: 28px; padding: .18rem .45rem; font-size: .77rem; }
+@media (max-width: 560px) {
+  .lookup-actions { flex-direction: column; align-items: flex-start; gap: .25rem; }
+}

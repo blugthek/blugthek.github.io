@@ -33,6 +33,7 @@
       <a href="#lookup">Item lookup</a>
       <a href="#kind">ItemKind</a>
       <a href="#option">ItemOption</a>
+      <a href="#reward-builder">Reward Builder</a>
       <a href="#rewards">Bulk rewards</a>
     </nav>
 
@@ -116,14 +117,55 @@
       </form>
     </section>
 
+    <section id="reward-builder" class="tool-section">
+      <h2>Reward Builder</h2>
+      <p class="section-caption">Build a reward from a base item and add it to the same table used for bulk checks and exports.</p>
+      <form id="reward-builder-form" class="panel">
+        <div class="field-grid">
+          <label>Base Item ID<input id="reward-item-id" name="itemIndex" placeholder="Enter an ID or use Item lookup" required autocomplete="off"></label>
+          <label>Item Name<input id="reward-item-name" name="name" placeholder="Filled from a unique catalogue name" autocomplete="off"></label>
+        </div>
+        <fieldset class="flags">
+          <legend>ItemKind flags</legend>
+          <label><input name="accountsBelonging" type="checkbox"> Account belonging</label>
+          <label><input name="characterAttribution" type="checkbox"> Character attribution</label>
+          <label><input name="special" type="checkbox"> Special</label>
+        </fieldset>
+        <div class="field-grid">
+          <label>Normal / Chaos<input name="upgradeLevel" type="number" min="0" max="31" value="0" required></label>
+          <label>Extreme<input name="extreme" type="number" min="0" max="15" value="0" required></label>
+          <label>Divine<input name="divine" type="number" min="0" max="15" value="0" required></label>
+        </div>
+        <div class="field-grid">
+          <label><span id="reward-option-label">ItemOption</span><input id="reward-option" name="itemOption" value="0" required autocomplete="off"></label>
+          <label>Period<select id="reward-duration" name="duration" required disabled></select></label>
+          <label>Amount<input name="amount" type="number" min="1" value="1" required></label>
+        </div>
+        <fieldset class="flags">
+          <legend>Reward columns</legend>
+          <label><input id="reward-stackable" name="stackable" type="checkbox"> Stackable</label>
+          <label><input name="movable" type="checkbox"> Itemmove</label>
+        </fieldset>
+        <div class="builder-actions">
+          <button id="add-reward" class="primary" type="submit" disabled>Add to reward table</button>
+          <a href="#lookup">Find an item</a>
+          <a id="view-rewards" href="#bulk-grid" hidden>View reward table</a>
+        </div>
+        <p id="builder-result" role="status" hidden></p>
+      </form>
+    </section>
+
     <section id="rewards" class="tool-section">
       <h2>Bulk reward QA</h2>
-      <p class="section-caption">Copy the nine reward columns from Excel or Sheets, then paste below. Markdown tables work too.</p>
+      <p class="section-caption">Paste Excel, Sheets, or Markdown rows. Blank Amount defaults to 1, and known durations fill the Period label.</p>
       <div class="panel bulk-panel">
         <form id="bulk-import">
           <label for="bulk-paste">Paste reward rows</label>
           <textarea id="bulk-paste" rows="5" spellcheck="false" placeholder="ItemKind&#9;ItemIndex&#9;ItemOption&#9;DurationIndex&#9;Stackable&#9;Itemmove&#9;Item Name&#9;Amount&#9;Period"></textarea>
-          <button class="primary" type="submit">Check pasted rows</button>
+          <div class="builder-actions">
+            <button class="primary" type="submit">Check pasted rows</button>
+            <button id="append-reward-paste" type="submit" hidden>Add pasted rows</button>
+          </div>
           <p id="bulk-import-error" class="result has-error" role="status" hidden></p>
         </form>
         <div id="bulk-grid" hidden>

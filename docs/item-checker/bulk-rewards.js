@@ -67,18 +67,21 @@
 
     const head = rows[0]?.map(cell => cell.toLowerCase().replace(/[\s_-]/g, '')) ?? [];
     const order = headerNames.map(aliases => head.findIndex(cell => aliases.includes(cell)));
-    const hasHeader = headerNames[0].includes(head[0]) || order.filter(index => index >= 0).length >= 3;
-    if (hasHeader && (order.includes(-1) || head.length !== columns.length)) {
-      throw new Error('The pasted header must include all nine reward columns.');
+    const recognized = order.filter(index => index >= 0).length;
+    const hasHeader = head.length > 0 &&
+      (recognized === head.length || headerNames[0].includes(head[0]) || recognized >= 3);
+    if (hasHeader && recognized !== head.length) {
+      throw new Error('The pasted header contains duplicate or unrecognized reward columns.');
     }
     const body = hasHeader ? rows.slice(1) : rows;
     if (!body.length) throw new Error('Paste at least one reward row.');
 
     return body.map((row, index) => {
-      if (row.length !== columns.length) {
-        throw new Error('Pasted row ' + (index + 1) + ' has ' + row.length + ' columns. Expected nine.');
+      const width = hasHeader ? head.length : columns.length;
+      if (row.slice(width).some(Boolean)) {
+        throw new Error('Pasted row ' + (index + 1) + ' has more cells than its reward columns.');
       }
-      return hasHeader ? order.map(position => row[position]) : row;
+      return columns.map((_, position) => row[hasHeader ? order[position] : position] ?? '');
     });
   }
 
@@ -91,6 +94,7 @@
   function nameKey(text) {
     return text.normalize('NFKC').toLowerCase().replace(/<br\s*\/?>/gi, ' ')
       .replace(/&nbsp;|&#x20;|&#32;/gi, ' ').replace(/&amp;/gi, '&')
+      .replace(/(\d+)\s*(?:นาที|minutes?|mins?)\.?(?=\s*\))/gi, '$1min')
       .replace(/[\s\u200b]+/g, '');
   }
 
@@ -102,6 +106,52 @@
     const [, amount, unit] = parts;
     const family = /^(?:วัน|day)/i.test(unit) ? 'Day' : /^(?:ชั่วโมง|hour)/i.test(unit) ? 'Hour' : 'Minute';
     return durations[family + Number(amount)];
+  }
+
+  function rewardPeriods(codec) {
+    const units = { Day: 'วัน', Hour: 'ชั่วโมง', Minute: 'นาที' };
+    return Object.entries(codec.DurationIndex).map(([name, index]) => {
+      if (name === 'Permanent') return [index, 'ถาวร'];
+      const [, unit, amount] = /^(Day|Hour|Minute)(\d+)$/.exec(name);
+      return [index, amount + ' ' + units[unit]];
+    });
+  }
+
+  function fillRewardRow(row, codec, catalogue, periods = new Map(rewardPeriods(codec))) {
+    const completed = [...row];
+    const kind = integer(completed[0]);
+    if (!completed[1] && kind !== null) {
+      completed[1] = String(codec.decodeItemKind(kind).ItemIndex);
+    }
+    const index = integer(completed[1]);
+    const names = index === null ? [] : catalogue.get(String(index)) ?? [];
+    if (!completed[6] && names.length === 1) completed[6] = names[0];
+    if (!completed[7]) completed[7] = '1';
+
+    if (!completed[3] && completed[8]) {
+      const duration = durationValue(completed[8], codec.DurationIndex);
+      if (duration !== undefined) completed[3] = String(duration);
+    }
+    if (!completed[8]) {
+      const duration = integer(completed[3]);
+      if (duration !== null) completed[8] = periods.get(Number(duration)) ?? '';
+    }
+    return completed;
+  }
+
+  function buildRewardRow(details, codec, catalogue, periods) {
+    const index = integer(details.itemIndex.trim());
+    if (index === null) throw new Error('Enter a valid base Item ID.');
+    const kind = codec.encodeItemKind(index, details.modifiers);
+    const option = integer(details.itemOption.trim());
+    if (option === null || (details.stackable && option < 1n)) {
+      throw new Error(details.stackable ? 'Enter a positive stack quantity.' : 'Enter a valid ItemOption.');
+    }
+    return fillRewardRow([
+      String(kind), String(index), String(option), details.duration,
+      details.stackable ? 'Yes' : 'No', details.movable ? 'Yes' : 'No',
+      details.name.trim(), details.amount, '',
+    ], codec, catalogue, periods);
   }
 
   function checkRewardRow(row, codec, catalogue) {
@@ -119,8 +169,10 @@
     if (option === null) errors.push('ItemOption must be an unsigned integer.');
     if (duration === null) errors.push('DurationIndex must be an unsigned integer.');
     if (amount === null || amount < 1n) errors.push('Amount must be a positive integer.');
-    if (!/^(?:yes|no)$/i.test(stackable)) errors.push('Stackable must be Yes or No.');
-    if (!/^(?:yes|no)$/i.test(movable)) errors.push('Itemmove must be Yes or No.');
+    for (const [label, value] of [['Stackable', stackable], ['Itemmove', movable]]) {
+      if (!value) notes.push(label + ' is empty.');
+      else if (!/^(?:yes|no)$/i.test(value)) errors.push(label + ' must be Yes or No.');
+    }
 
     const decoded = kind === null ? null : codec.decodeItemKind(kind);
     if (decoded && index !== null && decoded.ItemIndex !== index) {
@@ -183,7 +235,7 @@
     }).join('\t')).join('\r\n');
   }
 
-  const api = { columns, parseRewardRows, checkRewardRow, buildRewardExport, buildExcelRows };
+  const api = { columns, parseRewardRows, rewardPeriods, fillRewardRow, buildRewardRow, checkRewardRow, buildRewardExport, buildExcelRows };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.cabalBulkRewards = api;
 })();

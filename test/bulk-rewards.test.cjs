@@ -17,7 +17,7 @@ test('parses a spreadsheet header, CRLF, quoted cells, and unheaded Markdown', (
   const markdown = [coupon, rewards.columns.map(() => ':---:'), orb]
     .map(row => '| ' + row.join(' | ') + ' |').join('\n');
   assert.deepEqual(rewards.parseRewardRows(markdown), [coupon, orb]);
-  assert.throws(() => rewards.parseRewardRows('1\t2'), /Expected nine/);
+  assert.throws(() => rewards.parseRewardRows('1\t2\t3\t4\t5\t6\t7\t8\t9\t10'), /more cells/);
 });
 
 test('checks name, quantity, upgrade, and Thai period while keeping large values exact', () => {
@@ -63,4 +63,40 @@ test('escapes spreadsheet cell boundaries and protects long codes and formula-li
   const verified = rewards.checkRewardRow(pasted, kind, catalogue);
   assert.deepEqual(verified.errors, []);
   assert.equal(verified.fields[1], '18446744073709551615');
+});
+
+test('completes short positional rows and maps incomplete reordered headers', () => {
+  const short = rewards.parseRewardRows(coupon.slice(0, 7).join('\t'))[0];
+  assert.deepEqual(rewards.fillRewardRow(short, kind, catalogue), coupon);
+
+  const partial = rewards.parseRewardRows('Item Name\tPeriod\tItemKind\nPalladium Orb\tถาวร\t1082365477744')[0];
+  const completed = rewards.fillRewardRow(partial, kind, catalogue);
+  assert.deepEqual(completed, [orb[0], orb[1], '', '0', '', '', 'Palladium Orb', '1', 'ถาวร']);
+  const checks = rewards.checkRewardRow(completed, kind, catalogue);
+  assert.deepEqual(checks.errors, ['ItemOption must be an unsigned integer.']);
+  assert.match(checks.notes.join(' '), /Stackable is empty/);
+
+  const conflicting = [...coupon];
+  conflicting[8] = '1 วัน';
+  assert.deepEqual(rewards.fillRewardRow(conflicting, kind, catalogue), conflicting);
+});
+
+test('builds a reward with the supplied flags and keeps stack count separate from amount', () => {
+  const details = {
+    itemIndex: coupon[1], itemOption: '1250', duration: '12', amount: '2',
+    name: '', stackable: true, movable: false,
+    modifiers: { accountsBelonging: true, special: true },
+  };
+  const row = rewards.buildRewardRow(details, kind, catalogue);
+  assert.deepEqual(row, [coupon[0], coupon[1], '1250', '12', 'Yes', 'No', 'คูปอง', '2', '7 วัน']);
+  const checked = rewards.checkRewardRow(row, kind, catalogue);
+  assert.deepEqual(checked.errors, []);
+  assert.match(rewards.buildRewardExport([checked]), /0\t50337837\t1250\t12\t2$/);
+  assert.throws(() => rewards.buildRewardRow({ ...details, itemOption: '0' }, kind, catalogue), /positive stack quantity/);
+});
+
+test('matches localized minute labels without changing the pasted name', () => {
+  const row = ['33559521', '33555425', '30', '0', 'Yes', 'No', 'Extreme Holy Water (15 นาที)', '1', 'ถาวร'];
+  assert.deepEqual(rewards.checkRewardRow(row, kind, catalogue).notes, []);
+  assert.match(rewards.buildExcelRows([row]), /Extreme Holy Water \(15 นาที\)/);
 });

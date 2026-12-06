@@ -109,7 +109,18 @@
       button.type = 'button';
       button.setAttribute('aria-label', 'Use Item ID ' + item.id + ' in encoder');
       button.addEventListener('click', () => useId(item.id));
-      action.append(button);
+      const reward = element('button', 'Build reward');
+      reward.type = 'button';
+      reward.setAttribute('aria-label', 'Build reward for Item ID ' + item.id);
+      reward.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('reward-item-selected', {
+          detail: { id: item.id, name: item.names[nameIndex] ?? '' },
+        }));
+      });
+      const actions = element('div');
+      actions.className = 'lookup-actions';
+      actions.append(button, reward);
+      action.append(actions);
       row.append(name, id, action);
       return row;
     });
@@ -344,6 +355,14 @@
     const value = decode ? field(fields, 'value') : codec.encodeItemOption(mode, optionConfig(fields, mode));
     const data = codec.decodeItemOption(mode, value);
     showResult(result, optionDetails(codec, mode, data), BigInt(value), data.warnings?.join(' · '));
+    const use = element('button', 'Use in Reward Builder');
+    use.type = 'button';
+    use.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('reward-option-selected', {
+        detail: { value: String(BigInt(value)) },
+      }));
+    });
+    result.append(use);
   });
 
   bindForm('checker', 'result', async (_, result) => {
