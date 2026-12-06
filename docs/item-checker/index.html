@@ -137,7 +137,11 @@
           <div class="bulk-actions">
             <button id="bulk-recheck" type="button">Check edits</button>
             <button id="bulk-export" type="button">Build event export</button>
+            <button id="bulk-copy-excel" type="button">Copy for Excel</button>
+            <label><input id="bulk-excel-headers" type="checkbox"> Include headers</label>
           </div>
+          <p id="bulk-excel-status" class="bulk-copy-feedback" role="status"></p>
+          <textarea id="bulk-excel-fallback" rows="5" aria-label="Excel clipboard text" spellcheck="false" readonly hidden></textarea>
           <div id="bulk-output" hidden>
             <label for="bulk-tsv">[EventInventoryItem] export</label>
             <textarea id="bulk-tsv" rows="7" spellcheck="false" readonly></textarea>

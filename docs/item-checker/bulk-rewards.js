@@ -83,6 +83,7 @@
   }
 
   function integer(text) {
+    if (text.startsWith("'")) text = text.slice(1);
     if (/^\d{1,3}(?:,\d{3})+$/.test(text)) return BigInt(text.replace(/,/g, ''));
     return /^(?:\d+|0x[0-9a-f]+)$/i.test(text) ? BigInt(text) : null;
   }
@@ -170,7 +171,19 @@
     return [exportHeader, ...checked.map(({ fields }, index) => [index, ...fields].join('\t'))].join('\n');
   }
 
-  const api = { columns, parseRewardRows, checkRewardRow, buildRewardExport };
+  function buildExcelRows(rows, { includeHeaders = false } = {}) {
+    const data = includeHeaders ? [columns, ...rows] : rows;
+    return data.map(row => row.map(value => {
+      const trimmed = value.trim();
+      const digits = /^\d{1,3}(?:,\d{3})+$/.test(trimmed) ? trimmed.replace(/,/g, '') : trimmed;
+      // A leading apostrophe keeps long codes and formula-like cells as text in Excel.
+      const needsText = /^[-=+@－＝＋＠]/.test(trimmed) || /^(?:0\d+|\d{16,})$/.test(digits);
+      const cell = needsText ? "'" + value : value;
+      return /["\t\r\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell;
+    }).join('\t')).join('\r\n');
+  }
+
+  const api = { columns, parseRewardRows, checkRewardRow, buildRewardExport, buildExcelRows };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.cabalBulkRewards = api;
 })();

@@ -43,3 +43,24 @@ test('checks name, quantity, upgrade, and Thai period while keeping large values
   wrongIndex[1] = '33556525';
   assert.match(check(wrongIndex).errors.join(' '), /resolves to ItemIndex 33555312/);
 });
+
+test('copies the nine displayed columns with optional Excel headers', () => {
+  assert.equal(rewards.buildExcelRows([coupon]), coupon.join('\t'));
+  const withHeaders = rewards.buildExcelRows([coupon, orb], { includeHeaders: true });
+  assert.deepEqual(withHeaders.split('\r\n'), [rewards.columns, coupon, orb].map(row => row.join('\t')));
+  assert.deepEqual(rewards.parseRewardRows(withHeaders), [coupon, orb]);
+});
+
+test('escapes spreadsheet cell boundaries and protects long codes and formula-like text', () => {
+  const row = [...coupon];
+  row[0] = '050337837';
+  row[2] = '18446744073709551615';
+  row[6] = '=Name "with"\ta tab';
+  const text = rewards.buildExcelRows([row]);
+  assert.match(text, /^'050337837\t33556525\t'18446744073709551615\t/);
+  assert.match(text, /"'=Name ""with""\ta tab"/);
+  const [pasted] = rewards.parseRewardRows(text);
+  const verified = rewards.checkRewardRow(pasted, kind, catalogue);
+  assert.deepEqual(verified.errors, []);
+  assert.equal(verified.fields[1], '18446744073709551615');
+});

@@ -283,7 +283,9 @@ legend, .hint { font-size: .85rem; color: var(--muted); }
 .bulk-status[data-level=error] strong { color: var(--error); }
 .bulk-status[data-level=stale] strong { color: var(--muted); }
 .bulk-status ul { margin: .2rem 0; padding-left: 1.05rem; color: var(--muted); }
-.bulk-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .8rem; }
+.bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: .8rem; }
+.bulk-copy-feedback:not(:empty) { margin-top: .5rem; color: var(--muted); font-size: .85rem; }
+#bulk-excel-fallback { display: block; margin-top: .5rem; }
 #bulk-output { margin-top: .85rem; }
 #bulk-tsv { display: block; margin: .35rem 0 .55rem; }
 #bulk-copy-status { margin-left: .5rem; color: var(--muted); font-size: .85rem; }

@@ -12,6 +12,8 @@
   const exportButton = $('bulk-export');
   const exportOutput = $('bulk-output');
   const exportText = $('bulk-tsv');
+  const excelStatus = $('bulk-excel-status');
+  const excelText = $('bulk-excel-fallback');
   const errorOutput = $('bulk-import-error');
   let tools;
   let rows = [];
@@ -45,6 +47,8 @@
   }
 
   function showRows(values, columns) {
+    excelStatus.textContent = '';
+    excelText.hidden = true;
     const header = create('tr');
     for (const title of ['#', ...columns, 'Result']) {
       const cell = create('th', title);
@@ -141,6 +145,8 @@
     recheck.disabled = false;
     exportButton.disabled = true;
     exportOutput.hidden = true;
+    excelStatus.textContent = '';
+    excelText.hidden = true;
   });
 
   recheck.addEventListener('click', checkRows);
@@ -152,14 +158,30 @@
     exportText.select();
   });
 
-  $('bulk-copy').addEventListener('click', async () => {
+  async function copyText(text, status, showFallback) {
     try {
-      await navigator.clipboard.writeText(exportText.value);
-      $('bulk-copy-status').textContent = 'Copied.';
+      await navigator.clipboard.writeText(text);
+      status.textContent = 'Copied.';
     } catch {
-      exportText.focus();
-      exportText.select();
-      $('bulk-copy-status').textContent = 'Selected. Press Ctrl+C to copy.';
+      const input = showFallback();
+      input.focus();
+      input.select();
+      status.textContent = 'Selected. Use your keyboard to copy.';
     }
+  }
+
+  $('bulk-copy').addEventListener('click', () => {
+    copyText(exportText.value, $('bulk-copy-status'), () => exportText);
+  });
+
+  $('bulk-copy-excel').addEventListener('click', () => {
+    const values = rows.map(({ inputs }) => inputs.map(input => input.value));
+    const text = tools.bulk.buildExcelRows(values, { includeHeaders: $('bulk-excel-headers').checked });
+    excelText.hidden = true;
+    copyText(text, excelStatus, () => {
+      excelText.value = text;
+      excelText.hidden = false;
+      return excelText;
+    });
   });
 })();
