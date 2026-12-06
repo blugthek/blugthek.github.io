@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="../styles.css">
   <script defer src="../modules/lazy-loader.js"></script>
   <script defer src="./dashboard.js"></script>
+  <script defer src="./bulk-rewards-ui.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -32,7 +33,7 @@
       <a href="#lookup">Item lookup</a>
       <a href="#kind">ItemKind</a>
       <a href="#option">ItemOption</a>
-      <a href="#rewards">Reward format</a>
+      <a href="#rewards">Bulk rewards</a>
     </nav>
 
     <section id="lookup" class="tool-section panel">
@@ -116,7 +117,39 @@
     </section>
 
     <section id="rewards" class="tool-section">
-      <h2>Reward format</h2>
+      <h2>Bulk reward QA</h2>
+      <p class="section-caption">Copy the nine reward columns from Excel or Sheets, then paste below. Markdown tables work too.</p>
+      <div class="panel bulk-panel">
+        <form id="bulk-import">
+          <label for="bulk-paste">Paste reward rows</label>
+          <textarea id="bulk-paste" rows="5" spellcheck="false" placeholder="ItemKind&#9;ItemIndex&#9;ItemOption&#9;DurationIndex&#9;Stackable&#9;Itemmove&#9;Item Name&#9;Amount&#9;Period"></textarea>
+          <button class="primary" type="submit">Check pasted rows</button>
+          <p id="bulk-import-error" class="result has-error" role="status" hidden></p>
+        </form>
+        <div id="bulk-grid" hidden>
+          <p id="bulk-summary" role="status"></p>
+          <div class="table-wrap bulk-table-wrap" tabindex="0" role="region" aria-label="Editable reward table">
+            <table class="bulk-table">
+              <thead id="bulk-head"></thead>
+              <tbody id="bulk-rows"></tbody>
+            </table>
+          </div>
+          <div class="bulk-actions">
+            <button id="bulk-recheck" type="button">Check edits</button>
+            <button id="bulk-export" type="button">Build event export</button>
+          </div>
+          <div id="bulk-output" hidden>
+            <label for="bulk-tsv">[EventInventoryItem] export</label>
+            <textarea id="bulk-tsv" rows="7" spellcheck="false" readonly></textarea>
+            <button id="bulk-copy" type="button">Copy export</button>
+            <span id="bulk-copy-status" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="event-format" class="tool-section">
+      <h2>Event export format</h2>
       <form id="checker" class="panel">
         <label for="inventory">Paste a tab-separated [EventInventoryItem] export</label>
         <textarea id="inventory" rows="8" required spellcheck="false"></textarea>

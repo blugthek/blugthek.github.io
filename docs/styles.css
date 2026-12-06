@@ -254,3 +254,36 @@ legend, .hint { font-size: .85rem; color: var(--muted); }
   td button { padding-inline: .4rem; }
   .metrics div { padding-inline: .65rem; }
 }
+
+#rewards h2, #event-format h2 { margin-bottom: .55rem; }
+.bulk-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+#bulk-grid { min-width: 0; }
+.bulk-panel textarea { overflow-wrap: normal; }
+#bulk-summary { margin: .3rem 0 .65rem; color: var(--muted); }
+.bulk-table-wrap { border: 1px solid var(--border); border-radius: .5rem; }
+.bulk-table { min-width: 1040px; table-layout: fixed; }
+.bulk-table th, .bulk-table td { padding: .4rem .35rem; }
+.bulk-table th { text-align: left; background: #29252a; }
+.bulk-table th:first-child, .bulk-table td:first-child { width: 1.8rem; text-align: center; }
+.bulk-table th:nth-child(2), .bulk-table th:nth-child(3), .bulk-table th:nth-child(4) { width: 6rem; }
+.bulk-table th:nth-child(5) { width: 6.25rem; }
+.bulk-table th:nth-child(6), .bulk-table th:nth-child(7), .bulk-table th:nth-child(9), .bulk-table th:nth-child(10) { width: 4.35rem; }
+.bulk-table th:nth-child(11) { width: 9.5rem; }
+.bulk-table input:not([type=checkbox]) {
+  min-height: 36px;
+  padding: .3rem .35rem;
+  font-size: .82rem;
+}
+.bulk-table input.bulk-code { font-family: Consolas, monospace; }
+.bulk-table td.bulk-row-number { color: var(--muted); font-size: .82rem; padding-top: .82rem; }
+.bulk-table tr:last-child td { border-bottom: 0; }
+.bulk-status { font-size: .81rem; overflow-wrap: anywhere; }
+.bulk-status strong { display: block; margin-top: .3rem; color: #a5dfb2; }
+.bulk-status[data-level=review] strong { color: var(--accent-soft); }
+.bulk-status[data-level=error] strong { color: var(--error); }
+.bulk-status[data-level=stale] strong { color: var(--muted); }
+.bulk-status ul { margin: .2rem 0; padding-left: 1.05rem; color: var(--muted); }
+.bulk-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .8rem; }
+#bulk-output { margin-top: .85rem; }
+#bulk-tsv { display: block; margin: .35rem 0 .55rem; }
+#bulk-copy-status { margin-left: .5rem; color: var(--muted); font-size: .85rem; }
