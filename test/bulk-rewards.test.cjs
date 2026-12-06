@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const rewards = require('../docs/item-checker/bulk-rewards.js');
 const kind = require('../docs/item-checker/itemkind.js');
+const optionCodec = require('../docs/item-checker/itemoptions.js');
 require('../docs/item-checker/catalog.js');
 require('../docs/item-checker/checker.js');
 
@@ -99,4 +100,45 @@ test('matches localized minute labels without changing the pasted name', () => {
   const row = ['33559521', '33555425', '30', '0', 'Yes', 'No', 'Extreme Holy Water (15 นาที)', '1', 'ถาวร'];
   assert.deepEqual(rewards.checkRewardRow(row, kind, catalogue).notes, []);
   assert.match(rewards.buildExcelRows([row]), /Extreme Holy Water \(15 นาที\)/);
+});
+
+const costume = ['33560418', '33556322', '806758360', '10', 'No', 'No', '[Costume] Lion Doll Clothes', '1', '3 วัน'];
+const costumeStats = '(Max Critical Rate+5%),(Critical Rate+4%),(Critical DMG+4%)';
+
+test('maps the alternate sheet order with headers or typed headerless rows', () => {
+  const headers = 'Item Kind\tItem Index\tItemOption\tDurationIndex\tStackable\tDisplay Name\tระยะเวลา\tAmt\tItemmove';
+  const alternate = row => [row[0], row[1], row[2], row[3], row[4], row[6], row[8], row[7], row[5]].join('\t');
+  const body = [coupon, costume].map(alternate).join('\r\n');
+  assert.deepEqual(rewards.parseRewardRows(headers + '\r\n' + body), [coupon, costume]);
+  assert.deepEqual(rewards.parseRewardRows(body), [coupon, costume]);
+
+  const withoutFlags = [...costume.slice(0, 4), costume[6], costume[7], costume[8]].join('\t');
+  assert.deepEqual(rewards.parseRewardRows(withoutFlags), [[...costume.slice(0, 4), '', '', ...costume.slice(6)]]);
+  assert.deepEqual(rewards.parseRewardRows(body + '\n' + withoutFlags)[2], [...costume.slice(0, 4), '', '', ...costume.slice(6)]);
+});
+
+test('keeps quoted or wrapped costume stats in the item name when round-tripping', () => {
+  const alternate = [costume[0], costume[1], costume[2], costume[3], costume[4], costume[6] + '\n' + costumeStats,
+    costume[8], costume[7], costume[5]];
+  const [unquoted] = rewards.parseRewardRows(alternate.join('\t'));
+  alternate[5] = '"' + alternate[5] + '"';
+  const [quoted] = rewards.parseRewardRows(alternate.join('\t'));
+  assert.deepEqual(quoted, unquoted);
+  assert.equal(quoted[6], costume[6] + '\n' + costumeStats);
+  assert.deepEqual(rewards.parseRewardRows(rewards.buildExcelRows([quoted])), [quoted]);
+  assert.deepEqual(rewards.checkRewardRow(quoted, kind, catalogue).notes, []);
+  assert.match(rewards.rewardEpicPreview(quoted, optionCodec), /Pasted stats.*Max Critical Rate \+5%/);
+});
+
+test('uses recorded stats only for the exact item and option pair', () => {
+  assert.match(rewards.rewardEpicPreview(costume, optionCodec), /Epic \/ slots.*Critical DMG \+4%/);
+  const otherCostume = [...costume];
+  otherCostume[1] = '1088';
+  otherCostume[6] = 'Cutie Santa Suit';
+  assert.match(rewards.rewardEpicPreview(otherCostume, optionCodec), /grade 5.*code 8.*7 × 2, 6 × 1/);
+  assert.doesNotMatch(rewards.rewardEpicPreview(otherCostume, optionCodec), /Max Critical Rate/);
+  assert.equal(rewards.rewardEpicPreview(coupon, optionCodec), '');
+  const conflicting = [...costume];
+  conflicting[6] += ' (Critical DMG+5%)';
+  assert.match(rewards.checkRewardRow(conflicting, kind, catalogue).notes.join(' '), /Pasted stats differ/);
 });

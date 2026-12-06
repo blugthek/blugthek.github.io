@@ -269,11 +269,13 @@ legend, .hint { font-size: .85rem; color: var(--muted); }
 .bulk-table th:nth-child(5) { width: 6.25rem; }
 .bulk-table th:nth-child(6), .bulk-table th:nth-child(7), .bulk-table th:nth-child(9), .bulk-table th:nth-child(10) { width: 4.35rem; }
 .bulk-table th:nth-child(11) { width: 9.5rem; }
-.bulk-table input:not([type=checkbox]) {
+.bulk-table input:not([type=checkbox]), .bulk-table textarea {
   min-height: 36px;
   padding: .3rem .35rem;
   font-size: .82rem;
 }
+.bulk-table textarea { font-family: inherit; vertical-align: top; }
+.reward-epic { display: block; margin: .25rem .1rem 0; color: #aeb4b7; font-size: .78rem; line-height: 1.35; overflow-wrap: anywhere; }
 .bulk-table input.bulk-code { font-family: Consolas, monospace; }
 .bulk-table td.bulk-row-number { color: var(--muted); font-size: .82rem; padding-top: .82rem; }
 .bulk-table tr:last-child td { border-bottom: 0; }

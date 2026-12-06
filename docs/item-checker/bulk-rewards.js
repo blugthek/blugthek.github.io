@@ -9,6 +9,22 @@
     ['itemname', 'displayname', 'name'], ['amount', 'amt', 'count'], ['period', 'duration', 'ระยะเวลา'],
   ];
   const exportHeader = '[EventInventoryItem]\tKind\tOption\tPeriod\tCount';
+  const periodLabel = /^(?:ถาวร|permanent|\d+\s*(?:วัน|ชั่วโมง|นาที|days?|hours?|minutes?))$/i;
+  const yesNo = /^(?:yes|no)$/i;
+  const tailLayouts = [
+    [4, 5, 6, 7, 8], // Stackable, Itemmove, Name, Amount, Period
+    [4, 6, 8, 7, 5], // Stackable, Name, Period, Amount, Itemmove
+    [4, 6, 7, 8, 5],
+    [4, 5, 6, 8, 7],
+    [4, 6, 7, 8],
+    [4, 6, 8, 7],
+    [6, 7, 8, 4, 5],
+    [6, 8, 7, 4, 5],
+  ];
+  const recordedEpicStats = new Map([
+    // This option has different display values on other costumes.
+    ['33556322:806758360', ['Max Critical Rate +5%', 'Critical Rate +4%', 'Critical DMG +4%']],
+  ]);
 
   function parseTsv(text) {
     const rows = [];
@@ -57,31 +73,93 @@
     );
   }
 
+  function splitRewardName(value) {
+    const groups = Array.from(value.matchAll(
+      /\((?!\s*(?:chaos\s+)?upgrade\b)\s*([\p{L}][^()\r\n]*?)\s*([+\-]\s*\d+(?:[.,]\d+)?\s*%?)\s*\)/giu,
+    ));
+    const separator = /^(?:[\s,;]|<br\s*\/?>)*$/i;
+    let start = value.length;
+    const stats = [];
+    for (const match of groups.reverse()) {
+      if (!separator.test(value.slice(match.index + match[0].length, start))) break;
+      stats.unshift(match[1].trim() + ' ' + match[2].replace(/\s+/g, ''));
+      start = match.index;
+    }
+    if (!stats.length) return { name: value, suffix: '', stats };
+    const name = value.slice(0, start).replace(/(?:\s|<br\s*\/?>)+$/gi, '');
+    return { name, suffix: value.slice(name.length), stats };
+  }
+
+  function scoreLayout(row, layout) {
+    let score = 0;
+    for (const [position, value] of row.slice(4).entries()) {
+      if (!value) continue;
+      const column = layout[position];
+      const flag = yesNo.test(value);
+      const period = periodLabel.test(value);
+      const amount = integer(value) !== null;
+      if (column === undefined) score -= 20;
+      else if (column === 4 || column === 5) score += flag ? 4 : -5;
+      else if (column === 6) score += flag || period || amount ? -5 : 5;
+      else if (column === 7) score += amount ? 3 : -4;
+      else if (column === 8) score += period ? 4 : -3;
+    }
+    return score;
+  }
+
+  function bestLayout(rows, preferred = tailLayouts[0]) {
+    return tailLayouts.reduce((best, candidate) => {
+      const score = rows.reduce((sum, row) => sum + scoreLayout(row, candidate), 0);
+      return score > best.score ? { layout: candidate, score } : best;
+    }, { layout: preferred, score: rows.reduce((sum, row) => sum + scoreLayout(row, preferred), 0) }).layout;
+  }
+
   function parseRewardRows(text) {
     const input = text.replace(/^\uFEFF/, '');
     const first = input.split(/\r\n|\n|\r/).find(line => line.trim()) ?? '';
     const markdown = !first.includes('\t') && first.includes('|');
     const raw = markdown ? parseMarkdown(input) : parseTsv(input);
-    const rows = raw.map(row => row.map(cell => cell.trim())).filter(row => row.some(Boolean) &&
-      !(markdown && row.every(cell => /^:?-{3,}:?$/.test(cell))));
+    const rows = [];
+    for (const cells of raw) {
+      const row = cells.map(cell => cell.trim());
+      if (!row.some(Boolean) || (markdown && row.every(cell => /^:?-{3,}:?$/.test(cell)))) continue;
+      const annotation = splitRewardName(row[0]);
+      const previous = rows.at(-1);
+      // Some plain-text clipboards leave the second line of a display name unquoted.
+      if (previous && annotation.stats.length && !annotation.name && previous.length >= 5 &&
+          splitRewardName(previous.at(-1)).name && !yesNo.test(previous.at(-1)) &&
+          !periodLabel.test(previous.at(-1)) && integer(previous.at(-1)) === null) {
+        previous[previous.length - 1] += '\n' + row[0];
+        previous.push(...row.slice(1));
+      } else {
+        rows.push(row);
+      }
+    }
 
-    const head = rows[0]?.map(cell => cell.toLowerCase().replace(/[\s_-]/g, '')) ?? [];
+    const head = rows[0]?.map(cell => cell.toLowerCase().replace(/[\s_.?:#-]/g, '')) ?? [];
     const order = headerNames.map(aliases => head.findIndex(cell => aliases.includes(cell)));
     const recognized = order.filter(index => index >= 0).length;
     const hasHeader = head.length > 0 &&
       (recognized === head.length || headerNames[0].includes(head[0]) || recognized >= 3);
-    if (hasHeader && recognized !== head.length) {
-      throw new Error('The pasted header contains duplicate or unrecognized reward columns.');
+    if (hasHeader && headerNames.some(aliases => head.filter(cell => aliases.includes(cell)).length > 1)) {
+      throw new Error('The pasted header contains duplicate reward columns.');
     }
     const body = hasHeader ? rows.slice(1) : rows;
     if (!body.length) throw new Error('Paste at least one reward row.');
 
+    const batchLayout = hasHeader ? null : bestLayout(body);
     return body.map((row, index) => {
       const width = hasHeader ? head.length : columns.length;
       if (row.slice(width).some(Boolean)) {
         throw new Error('Pasted row ' + (index + 1) + ' has more cells than its reward columns.');
       }
-      return columns.map((_, position) => row[hasHeader ? order[position] : position] ?? '');
+      if (hasHeader) return columns.map((_, position) => row[order[position]] ?? '');
+      const layout = bestLayout([row], batchLayout);
+      const mapped = columns.map((_, position) => position < 4 ? row[position] ?? '' : '');
+      for (const [position, value] of row.slice(4).entries()) {
+        if (layout[position] !== undefined) mapped[layout[position]] = value;
+      }
+      return mapped;
     });
   }
 
@@ -155,7 +233,8 @@
   }
 
   function checkRewardRow(row, codec, catalogue) {
-    const [kindText, indexText, optionText, durationText, stackable, movable, name, amountText, period] = row.map(value => value.trim());
+    const [kindText, indexText, optionText, durationText, stackable, movable, displayName, amountText, period] = row.map(value => value.trim());
+    const { name, stats } = splitRewardName(displayName);
     const errors = [];
     const notes = [];
     const kind = integer(kindText);
@@ -171,7 +250,7 @@
     if (amount === null || amount < 1n) errors.push('Amount must be a positive integer.');
     for (const [label, value] of [['Stackable', stackable], ['Itemmove', movable]]) {
       if (!value) notes.push(label + ' is empty.');
-      else if (!/^(?:yes|no)$/i.test(value)) errors.push(label + ' must be Yes or No.');
+      else if (!yesNo.test(value)) errors.push(label + ' must be Yes or No.');
     }
 
     const decoded = kind === null ? null : codec.decodeItemKind(kind);
@@ -186,7 +265,7 @@
       notes.push('Item Name is empty.');
     } else if (names?.length) {
       const keys = names.map(nameKey);
-      if (!keys.includes(nameKey(name))) {
+      if (!keys.includes(nameKey(name)) && !keys.includes(nameKey(displayName))) {
         const quantity = /[\s\u00a0]*[x×]\s*(\d{1,3}(?:,\d{3})+|\d+)\s*$/i.exec(name);
         const upgrade = /(?:\(\s*(?:Chaos\s+)?Upgrade\s*\+\s*(\d+)\s*\)|\s*\+\s*(\d+))\s*$/i.exec(name);
         const suffix = quantity ?? upgrade;
@@ -202,6 +281,12 @@
       }
     }
 
+    const recorded = recordedEpicStats.get(String(index) + ':' + String(option));
+    if (stats.length && recorded) {
+      const statKeys = values => values.map(nameKey).sort().join('|');
+      if (statKeys(stats) !== statKeys(recorded)) notes.push('Pasted stats differ from the recorded stats for this item and option.');
+    }
+
     if (duration !== null) {
       const periodIndex = durationValue(period, codec.DurationIndex);
       if (!Object.values(codec.DurationIndex).includes(Number(duration))) {
@@ -214,6 +299,23 @@
     }
 
     return { errors, notes, fields: errors.length ? null : [kind, option, duration, amount].map(String) };
+  }
+
+  function rewardEpicPreview(row, codec) {
+    const { name, stats } = splitRewardName(row[6]);
+    const [index, option] = [integer(row[1].trim()), integer(row[2].trim())];
+    const recorded = recordedEpicStats.get(String(index) + ':' + String(option));
+    if (stats.length) return 'Pasted stats · ' + stats.join(' · ');
+    if (recorded) return 'Epic / slots · ' + recorded.join(' · ');
+    if (!codec || option === null || option <= 0n || option > 0xFFFFFFFFn || /^yes$/i.test(row[4].trim())) return '';
+
+    const decoded = codec.decodeEpic(option);
+    const costume = /costume/i.test(name);
+    if (!decoded.epicEnabled || !decoded.epicTier ||
+        (!costume && (!decoded.extraSlotCount || !decoded.groups.length || decoded.warnings.length))) return '';
+    const groups = decoded.groups.map(group => group.code + ' × ' + group.count).join(', ');
+    return (costume ? 'Epic' : 'Possible Epic') + ' · grade ' + decoded.epicTier + ' · code ' + decoded.epicMod +
+      (groups ? ' · slot codes ' + groups : '') + (decoded.warnings.length ? ' · layout needs review' : '');
   }
 
   function buildRewardExport(checked) {
@@ -235,7 +337,8 @@
     }).join('\t')).join('\r\n');
   }
 
-  const api = { columns, parseRewardRows, rewardPeriods, fillRewardRow, buildRewardRow, checkRewardRow, buildRewardExport, buildExcelRows };
+  const api = { columns, parseRewardRows, splitRewardName, rewardPeriods, fillRewardRow, buildRewardRow,
+    checkRewardRow, rewardEpicPreview, buildRewardExport, buildExcelRows };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.cabalBulkRewards = api;
 })();

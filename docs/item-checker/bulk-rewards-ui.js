@@ -53,12 +53,32 @@
   }
 
   function readRows() {
-    return rows.map(({ inputs }) => inputs.map(input => input.value));
+    return rows.map(rowValues);
+  }
+
+  function rowValues({ inputs, nameSuffix }) {
+    const values = inputs.map(input => input.value);
+    values[6] += nameSuffix;
+    return values;
+  }
+
+  function updateEpic(row) {
+    const text = tools.bulk.rewardEpicPreview(rowValues(row), tools.optionCodec);
+    row.epic.textContent = text;
+    row.epic.hidden = !text;
   }
 
   function replaceRows(values) {
     showRows(values, tools.bulk.columns);
     checkRows();
+    if (rows.length && !tools.optionCodec) {
+      loadScript('./itemoptions.js').then(() => {
+        tools.optionCodec = globalThis.cabalItemOption;
+        rows.forEach(updateEpic);
+      }).catch(() => {
+        // Pasted and recorded stats remain available without the option decoder.
+      });
+    }
   }
 
   function showRows(values, columns) {
@@ -73,20 +93,31 @@
     $('bulk-head').replaceChildren(header);
     rows = values.map((entries, index) => {
       const tr = create('tr');
+      const parsedName = tools.bulk.splitRewardName(entries[6]);
+      const epic = create('small');
+      epic.className = 'reward-epic';
+      epic.hidden = true;
       const rowNumber = create('td', index + 1);
       rowNumber.className = 'bulk-row-number';
       tr.append(rowNumber);
       const inputs = columns.map((column, columnIndex) => {
         const cell = create('td');
-        const input = create('input');
-        input.type = 'text';
-        input.value = entries[columnIndex];
-        if (columnIndex === 6) input.title = input.value;
+        const isName = columnIndex === 6;
+        const input = create(isName ? 'textarea' : 'input');
+        if (isName) {
+          input.rows = 1;
+          input.value = parsedName.name;
+          input.title = input.value;
+        } else {
+          input.type = 'text';
+          input.value = entries[columnIndex];
+        }
         input.setAttribute('aria-label', 'Row ' + (index + 1) + ' ' + column);
         input.autocomplete = 'off';
         input.spellcheck = false;
         if ([0, 1, 2, 3, 7].includes(columnIndex)) input.className = 'bulk-code';
         cell.append(input);
+        if (isName) cell.append(epic);
         tr.append(cell);
         return input;
       });
@@ -106,7 +137,9 @@
       });
       actionCell.append(status, remove);
       tr.append(actionCell);
-      return { tr, inputs, status };
+      const row = { tr, inputs, status, epic, nameSuffix: parsedName.suffix };
+      updateEpic(row);
+      return row;
     });
     const fragment = document.createDocumentFragment();
     for (const { tr } of rows) fragment.append(tr);
@@ -128,12 +161,13 @@
 
   function checkRows() {
     const totals = { pass: 0, review: 0, error: 0 };
-    checked = rows.map(({ inputs, status }) => {
-      const value = tools.bulk.checkRewardRow(inputs.map(input => input.value), tools.kind, tools.catalogue);
+    checked = rows.map(row => {
+      const value = tools.bulk.checkRewardRow(rowValues(row), tools.kind, tools.catalogue);
       const level = value.errors.length ? 'error' : value.notes.length ? 'review' : 'pass';
       const label = { error: 'Fix', review: 'Review', pass: 'Pass' }[level];
       totals[level]++;
-      setStatus(status, level, label, [...value.errors, ...value.notes]);
+      setStatus(row.status, level, label, [...value.errors, ...value.notes]);
+      updateEpic(row);
       return value;
     });
     summary.textContent = rows.length + ' rows · ' + totals.pass + ' passed · ' + totals.review +
@@ -163,7 +197,7 @@
 
   table.addEventListener('paste', (event) => {
     const text = event.clipboardData?.getData('text/plain') ?? '';
-    if (!text.includes('\t') || loadButton.disabled) return;
+    if ((!text.includes('\t') && !/^\s*\|[^\r\n]+\|/m.test(text)) || loadButton.disabled) return;
     event.preventDefault();
     paste.value = text;
     form.requestSubmit();
@@ -171,8 +205,11 @@
 
   table.addEventListener('input', (event) => {
     if (event.target.hasAttribute("title")) event.target.title = event.target.value;
-    const status = event.target.closest('tr')?.querySelector('.bulk-status');
-    if (status) setStatus(status, 'stale', 'Edited');
+    const row = rows[event.target.closest('tr')?.sectionRowIndex];
+    if (row) {
+      setStatus(row.status, 'stale', 'Edited');
+      updateEpic(row);
+    }
     summary.textContent = 'Table edited. Check the rows again before exporting.';
     recheck.disabled = false;
     exportButton.disabled = true;
