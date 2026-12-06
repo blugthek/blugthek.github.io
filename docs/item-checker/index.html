@@ -33,6 +33,7 @@
       <a href="#lookup">Item lookup</a>
       <a href="#kind">ItemKind</a>
       <a href="#option">ItemOption</a>
+      <a href="#epic-editor">Epic editor</a>
       <a href="#reward-builder">Reward Builder</a>
       <a href="#rewards">Bulk rewards</a>
     </nav>
@@ -96,7 +97,7 @@
       <p class="section-caption">Choose the format for the item family before decoding or encoding a value.</p>
       <form id="option-form" class="panel">
         <div class="field-grid option-selects">
-          <label>Action<select id="option-action" name="action">
+          <label id="option-action-field">Action<select id="option-action" name="action">
             <option value="decode">Decode</option>
             <option value="encode">Encode</option>
           </select></label>
@@ -115,6 +116,66 @@
         <button id="run-option" class="primary" type="submit">Decode option</button>
         <div id="option-result" class="result" role="status" hidden></div>
       </form>
+      <div id="epic-editor" class="panel epic-editor" hidden>
+        <h3>Epic Equipment Option</h3>
+        <form id="epic-load" class="epic-load">
+          <label>Existing ItemOption<input id="epic-input" placeholder="Decimal or hexadecimal" required autocomplete="off"></label>
+          <button id="epic-decode" type="submit" disabled>Decode into table</button>
+        </form>
+        <p id="epic-load-status" class="hint" role="status" hidden></p>
+        <fieldset id="epic-controls" class="epic-controls" aria-label="Epic option fields" disabled>
+          <label class="epic-capacity">Extra Slot Count
+            <select id="epic-capacity">
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          </label>
+          <table class="epic-positions">
+            <thead><tr><th scope="col">Position</th><th scope="col">Enabled</th><th scope="col">Mod</th><th scope="col">Tier</th></tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row">0 · Epic</th>
+                <td><input id="epic-enabled" type="checkbox" aria-label="Enable Epic" checked></td>
+                <td><input id="epic-mod" type="number" min="0" max="15" value="1" aria-label="Epic Mod"></td>
+                <td><input id="epic-tier" type="number" min="0" max="7" value="1" aria-label="Epic Tier"></td>
+              </tr>
+              <tr>
+                <th scope="row">1 · Regular Slot</th>
+                <td data-slot-state>Unavailable</td>
+                <td><input data-epic-slot type="number" min="0" max="15" value="0" aria-label="Slot 1 Mod" disabled></td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <th scope="row">2 · Regular Slot</th>
+                <td data-slot-state>Unavailable</td>
+                <td><input data-epic-slot type="number" min="0" max="15" value="0" aria-label="Slot 2 Mod" disabled></td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <th scope="row">3 · Regular Slot</th>
+                <td data-slot-state>Unavailable</td>
+                <td><input data-epic-slot type="number" min="0" max="15" value="0" aria-label="Slot 3 Mod" disabled></td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="hint">Mod 0 is empty. Decoding displays regular slots in packed group order.</p>
+          <label><input id="epic-experimental" type="checkbox"> Allow experimental encoding</label>
+        </fieldset>
+        <div class="epic-output">
+          <div class="code-result">
+            <span>ItemOption</span>
+            <code id="epic-decimal">—</code>
+            <button id="epic-copy" type="button" disabled>Copy</button>
+            <button id="epic-reward" type="button" disabled>Use in Reward Builder</button>
+          </div>
+          <p class="hint">Hex <code id="epic-hex">—</code></p>
+          <p id="epic-status" class="hint" role="status">Loading the Epic codec…</p>
+          <p id="epic-copy-status" class="hint" role="status"></p>
+        </div>
+      </div>
     </section>
 
     <section id="reward-builder" class="tool-section">

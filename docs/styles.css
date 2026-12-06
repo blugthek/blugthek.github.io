@@ -300,3 +300,20 @@ legend, .hint { font-size: .85rem; color: var(--muted); }
 @media (max-width: 560px) {
   .lookup-actions { flex-direction: column; align-items: flex-start; gap: .25rem; }
 }
+
+.epic-editor { display: grid; gap: .85rem; margin-top: .8rem; }
+.epic-load { grid-template-columns: minmax(0, 19rem) auto; justify-content: start; align-items: end; }
+.epic-load input, .epic-capacity select { display: block; margin-top: .3rem; }
+.epic-controls { display: grid; gap: .75rem; padding: 0; border: 0; }
+.epic-capacity { max-width: 10rem; }
+.epic-positions th[scope=row] { font-weight: 600; color: var(--text); }
+.epic-positions th, .epic-positions td { vertical-align: middle; }
+.epic-positions input[type=number] { min-height: 36px; width: min(100%, 5rem); padding: .38rem .45rem; }
+.epic-output { display: grid; gap: .25rem; }
+.epic-output .code-result { margin-bottom: .25rem; }
+.epic-error, #epic-load-status { color: var(--error); }
+#epic-copy-status:empty { display: none; }
+@media (max-width: 500px) {
+  .epic-load { grid-template-columns: minmax(0, 1fr); }
+  .epic-positions th, .epic-positions td { padding-inline: .25rem; font-size: .83rem; }
+}

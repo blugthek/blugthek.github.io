@@ -252,15 +252,8 @@
     stack: [['quantity', 'Quantity', '1']],
     scroll: [['forceCode', 'Force Code'], ['quantity', 'Quantity', '1']],
     stored: [['storedValue', 'Stored value'], ['quantity', 'Quantity', '1']],
-    epic: [
-      ['epicGrade', 'Epic grade (1–7)', '1'],
-      ['epicCode', 'Epic code (0–15)', '0'],
-      ['slotCount', 'Slot capacity (0–3)', '0'],
-      ['slots', 'Regular slot codes, comma separated', '', false],
-    ],
   };
   const optionNotes = {
-    epic: 'Epic and slot codes depend on item family. The encoder uses the observed layouts.',
     unique: 'The meaning of bit 7 is unknown. Preserve it when editing an existing slot.',
     scroll: 'Force Code is a numeric stat identifier, such as 80 for Penetration.',
   };
@@ -283,6 +276,19 @@
     const mode = $('option-mode').value;
     const holder = $('option-fields');
     holder.replaceChildren();
+    const epic = mode === 'epic';
+    $('epic-editor').hidden = !epic;
+    $('option-action-field').hidden = epic;
+    $('run-option').hidden = epic;
+    $('option-result').hidden = true;
+    if (epic) {
+      $('option-warning').hidden = true;
+      loadScript('./epic-editor.js').catch(() => {
+        $('epic-status').textContent = 'Could not load the Epic editor.';
+        $('epic-status').hidden = false;
+      });
+      return;
+    }
     if (action === 'decode') {
       holder.append(optionInput(['value', 'ItemOption']));
     } else if (mode === 'unique') {
@@ -303,13 +309,20 @@
     const note = optionNotes[mode];
     $('option-warning').hidden = !note;
     $('option-warning').textContent = note ?? '';
-    $('option-result').hidden = true;
     $('run-option').textContent = action === 'decode' ? 'Decode option' : 'Encode option';
   }
 
   $('option-action').addEventListener('change', renderOptionFields);
   $('option-mode').addEventListener('change', renderOptionFields);
-  renderOptionFields();
+  function openEpicFromLink() {
+    if (location.hash !== '#epic-editor') return;
+    $('option-mode').value = 'epic';
+    renderOptionFields();
+    requestAnimationFrame(() => $('epic-editor').scrollIntoView());
+  }
+  window.addEventListener('hashchange', openEpicFromLink);
+  if (location.hash === '#epic-editor') openEpicFromLink();
+  else renderOptionFields();
 
   function optionConfig(fields, mode) {
     if (mode === 'unique') {
@@ -319,9 +332,7 @@
         flag: fields.has('flag' + index),
       })) };
     }
-    const config = Object.fromEntries(encodeFields[mode].map(([name]) => [name, field(fields, name)]));
-    if (mode === 'epic') config.slots = config.slots ? config.slots.split(',').map(value => value.trim()) : [];
-    return config;
+    return Object.fromEntries(encodeFields[mode].map(([name]) => [name, field(fields, name)]));
   }
 
   function optionDetails(codec, mode, data) {
@@ -334,12 +345,6 @@
         return [['Force Code', String(data.forceCode) + (stat ? ' · ' + stat : '')], ['Quantity', data.quantity]];
       }
       case 'stored': return [['Stored value', data.storedValue], ['Quantity', data.quantity]];
-      case 'epic':
-        return [
-          ['Epic enabled', onOff(data.epicEnabled)], ['Epic grade', data.epicTier], ['Epic code', data.epicMod],
-          ['Slot capacity', data.extraSlotCount],
-          ['Regular slots', data.groups.map(group => group.code + ' × ' + group.count).join(', ') || 'None'],
-        ];
       case 'unique':
         return data.slots.map((slot, index) => ['Slot ' + (index + 1),
           'Grade ' + slot.grade + ' · Code ' + slot.code + ' · Bit 7 ' + onOff(slot.flag)]);
@@ -347,6 +352,7 @@
   }
 
   bindForm('option-form', 'option-result', async (fields, result) => {
+    if (field(fields, 'mode') === 'epic') return;
     await loadScript('./itemoptions.js');
     if (field(fields, 'action') !== $('option-action').value || field(fields, 'mode') !== $('option-mode').value) return;
     const codec = globalThis.cabalItemOption;
