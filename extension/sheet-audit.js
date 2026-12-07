@@ -19,26 +19,32 @@
   function rewardRows(text, bulk) {
     const rows = [];
     let columns;
-    let inside = false;
     for (const [index, csvRow] of bulk.parseDelimitedRows(text, ',').entries()) {
       const cells = csvRow.map(cell => cell.trim());
       const header = bulk.rewardHeaderOrder(cells);
       if (header[0] >= 0 && header[2] >= 0 && (header[1] >= 0 || header[6] >= 0)) {
         columns = header;
-        inside = true;
         continue;
       }
       if (!columns) continue;
       const values = columns.map(position => cells[position] ?? '');
-      if (values.every(value => !value)) {
-        inside = false;
+      if (!looksLikeRewardRow(values)) {
+        // A blank row or unrelated section ends this header's scope. Only a new reward header can reopen it.
+        columns = undefined;
         continue;
       }
-      if (!inside && !values.slice(0, 4).some(value => optionNumber(value) !== null)) continue;
-      inside = true;
       rows.push({ number: index + 1, values });
     }
     return rows;
+  }
+
+  function looksLikeRewardRow([kind, index, option, duration, stackable, movable, name]) {
+    const hasId = [kind, index].some(value => optionNumber(value) !== null);
+    const hasOptionFields = [option, duration].some(value => optionNumber(value) !== null) ||
+      [stackable, movable].some(value => /^(?:yes|no)$/i.test(value));
+    // Keep incomplete reward rows for QA, while distinguishing a row number in a different table.
+    return (hasOptionFields && (hasId || Boolean(name))) ||
+      (hasId && Boolean(name) && Boolean((kind && index) || option || duration));
   }
 
   function optionNumber(value) {

@@ -38,6 +38,41 @@ test('finds multiple reward tables in sheet CSV and keeps option audits scoped t
   assert.equal(audit.auditState(santa, { expected: lion.observations[0].text }), 'Different');
 });
 
+test('ends a reward table at another section and reads relocated headers independently', () => {
+  const csv = [
+    'Unique Code,-,,,300',
+    ',Item Kind,Item Index,ItemOption,DurationIndex,Stackable,Display Name,ระยะเวลา,Amt,Itemmove',
+    ',33560621,33556525,1250,12,Yes,"คูปอง x1,250",7 วัน,1,No',
+    ',33560621,33556525,broken,12,Yes,คูปอง,7 วัน,1,No',
+    ',FOR GP,,,,,FOR BD,เพิ่มเติม',
+    ',ชุดไฟล์,Code รีวิว,สถานะ,ผู้รับผิดชอบ,,ผู้เช็ค CODE',
+    ',1',
+    ',2,8182',
+    '',
+    '3,4,5,6,7',
+    'Amt,Itemmove,Display Name,ItemOption,ระยะเวลา,Stackable,Item Kind,DurationIndex,Item Index',
+    '1,No,คูปอง,1250,7 วัน,Yes,33560621,12,33556525',
+    '',
+    '1,No,คูปอง,1250,7 วัน,Yes,33560621,12,33556525',
+  ].join('\n');
+  const rows = audit.rewardRows(csv, bulk);
+  assert.deepEqual(rows.map(row => row.number), [3, 4, 12]);
+  assert.deepEqual(rows[2].values,
+    ['33560621', '33556525', '1250', '12', 'Yes', 'No', 'คูปอง', '1', '7 วัน']);
+  const report = audit.checkSheet(rows, bulk, kind, catalogue);
+  assert.deepEqual(report.rows.map(row => row.errors.length), [0, 1, 0]);
+});
+
+test('does not resume checking on numbered tracker rows after a blank separator', () => {
+  const reward = '33560621,33556525,1250,12,Yes,No,คูปอง,1,7 วัน';
+  const replacements = Array.from({ length: 25 }, (_, index) => String(index + 1));
+  const csv = [bulk.columns.join(','), ...Array(12).fill(reward), '', ...replacements].join('\n');
+  const rows = audit.rewardRows(csv, bulk);
+  const checked = audit.checkSheet(rows, bulk, kind, catalogue);
+  assert.equal(checked.rows.length, 12);
+  assert.equal(checked.rows.filter(row => row.errors.length || row.notes.length).length, 0);
+});
+
 test('Reward Builder exposes every duration choice before JavaScript runs', () => {
   const page = readFileSync(require('node:path').resolve(__dirname, '../docs/item-checker/index.html'), 'utf8');
   const picker = page.match(/<select id="reward-duration"([^>]*)>([\s\S]*?)<\/select>/);
