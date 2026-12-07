@@ -26,13 +26,14 @@
     ['33556322:806758360', ['Max Critical Rate +5%', 'Critical Rate +4%', 'Critical DMG +4%']],
   ]);
 
-  function parseTsv(text) {
+  function parseDelimitedRows(text, delimiter = '\t') {
     const rows = [];
     let row = [];
     let field = '';
     let quoted = false;
     let closedQuote = false;
 
+    if (text.startsWith('\uFEFF')) text = text.slice(1);
     for (let index = 0; index < text.length; index++) {
       const character = text[index];
       if (quoted) {
@@ -45,11 +46,11 @@
           quoted = false;
           closedQuote = true;
         }
-      } else if (character === '\t' || character === '\n' || character === '\r') {
+      } else if (character === delimiter || character === '\n' || character === '\r') {
         row.push(field);
         field = '';
         closedQuote = false;
-        if (character !== '\t') {
+        if (character !== delimiter) {
           rows.push(row);
           row = [];
           if (character === '\r' && text[index + 1] === '\n') index++;
@@ -114,11 +115,16 @@
     }, { layout: preferred, score: rows.reduce((sum, row) => sum + scoreLayout(row, preferred), 0) }).layout;
   }
 
+  function rewardHeaderOrder(row) {
+    const names = row.map(cell => cell.toLowerCase().replace(/[\s_.?:#-]/g, ''));
+    return headerNames.map(aliases => names.findIndex(cell => aliases.includes(cell)));
+  }
+
   function parseRewardRows(text) {
     const input = text.replace(/^\uFEFF/, '');
     const first = input.split(/\r\n|\n|\r/).find(line => line.trim()) ?? '';
     const markdown = !first.includes('\t') && first.includes('|');
-    const raw = markdown ? parseMarkdown(input) : parseTsv(input);
+    const raw = markdown ? parseMarkdown(input) : parseDelimitedRows(input);
     const rows = [];
     for (const cells of raw) {
       const row = cells.map(cell => cell.trim());
@@ -137,7 +143,7 @@
     }
 
     const head = rows[0]?.map(cell => cell.toLowerCase().replace(/[\s_.?:#-]/g, '')) ?? [];
-    const order = headerNames.map(aliases => head.findIndex(cell => aliases.includes(cell)));
+    const order = rewardHeaderOrder(rows[0] ?? []);
     const recognized = order.filter(index => index >= 0).length;
     const hasHeader = head.length > 0 &&
       (recognized === head.length || headerNames[0].includes(head[0]) || recognized >= 3);
@@ -337,7 +343,7 @@
     }).join('\t')).join('\r\n');
   }
 
-  const api = { columns, parseRewardRows, splitRewardName, rewardPeriods, fillRewardRow, buildRewardRow,
+  const api = { columns, parseDelimitedRows, rewardHeaderOrder, parseRewardRows, splitRewardName, rewardPeriods, fillRewardRow, buildRewardRow,
     checkRewardRow, rewardEpicPreview, buildRewardExport, buildExcelRows };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.cabalBulkRewards = api;

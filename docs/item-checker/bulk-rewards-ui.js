@@ -19,7 +19,6 @@
   const builder = $('reward-builder-form');
   const builderResult = $('builder-result');
   const builderButton = $('add-reward');
-  const durationSelect = $('reward-duration');
   let tools;
   let rows = [];
   let checked = [];
@@ -226,16 +225,6 @@
     builderResult.hidden = !message;
   }
 
-  loadTools().then(({ periods }) => {
-    for (const [index, label] of periods) {
-      const option = create('option', label + ' · ' + index);
-      option.value = index;
-      durationSelect.append(option);
-    }
-    durationSelect.disabled = false;
-    builderButton.disabled = false;
-  }).catch(error => builderStatus(error.message, true));
-
   function focusBuilder(field) {
     $('reward-builder').scrollIntoView();
     field.focus({ preventScroll: true });
@@ -261,11 +250,12 @@
   });
 
   builder.addEventListener('input', () => builderStatus(''));
-  builder.addEventListener('submit', event => {
+  builder.addEventListener('submit', async event => {
     event.preventDefault();
     const fields = new FormData(builder);
-    const { bulk, kind, catalogue, periods } = tools;
+    builderButton.disabled = true;
     try {
+      const { bulk, kind, catalogue, periods } = await loadTools();
       const row = bulk.buildRewardRow({
         itemIndex: fields.get('itemIndex'),
         itemOption: fields.get('itemOption'),
@@ -287,6 +277,8 @@
       builderStatus('Added row ' + rows.length + ' · ' + (row[6] || 'Item ID ' + row[1]));
     } catch (error) {
       builderStatus(error.message, true);
+    } finally {
+      builderButton.disabled = false;
     }
   });
 

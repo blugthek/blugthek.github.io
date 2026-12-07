@@ -1,0 +1,62 @@
+#cbm-sheet-audit {
+  all: initial;
+  position: fixed;
+  right: 18px;
+  bottom: 38px;
+  z-index: 2147483647;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  color: #e8edf3;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+#cbm-sheet-audit [hidden] { display: none !important; }
+#cbm-sheet-audit section {
+  display: grid;
+  width: min(360px, calc(100vw - 36px));
+  max-height: 70vh;
+  overflow: auto;
+  gap: 10px;
+  padding: 14px;
+  box-sizing: border-box;
+  background: #20262f;
+  border: 1px solid #414c5d;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #0005;
+}
+#cbm-sheet-audit h2 { font-size: 16px; margin: 0; }
+#cbm-sheet-audit p { margin: 0; }
+#cbm-sheet-audit button {
+  appearance: none;
+  cursor: pointer;
+  background: #303b4a;
+  color: #eef3f8;
+  border: 1px solid #56657a;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font: inherit;
+}
+#cbm-sheet-audit > button { border-radius: 20px; padding: 8px 12px; }
+#cbm-sheet-audit[data-level=pass] > button { background: #224836; }
+#cbm-sheet-audit[data-level=review] > button { background: #66501e; }
+#cbm-sheet-audit[data-level=error] > button { background: #703737; }
+#cbm-sheet-audit button:disabled { opacity: .6; cursor: default; }
+#cbm-sheet-audit :focus-visible { outline: 2px solid #b7dafd; outline-offset: 2px; }
+#cbm-sheet-audit .cbm-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#cbm-sheet-audit ul { margin: 0; padding-left: 18px; }
+#cbm-sheet-audit form { display: grid; gap: 7px; margin: 0; border-top: 1px solid #414c5d; padding-top: 10px; }
+#cbm-sheet-audit form button { justify-self: start; }
+#cbm-sheet-audit select, #cbm-sheet-audit textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 4px 0;
+  padding: 5px;
+  border: 1px solid #56657a;
+  border-radius: 5px;
+  background: #151a21;
+  color: #eef3f8;
+  font: inherit;
+}
+#cbm-sheet-audit .cbm-observed { color: #bec8d5; white-space: pre-wrap; overflow-wrap: anywhere; }
+#cbm-sheet-audit summary { cursor: pointer; }

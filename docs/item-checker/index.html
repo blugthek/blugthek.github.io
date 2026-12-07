@@ -199,7 +199,38 @@
         </div>
         <div class="field-grid">
           <label><span id="reward-option-label">ItemOption</span><input id="reward-option" name="itemOption" value="0" required autocomplete="off"></label>
-          <label>Period<select id="reward-duration" name="duration" required disabled></select></label>
+          <label>Period / DurationIndex<select id="reward-duration" name="duration" required>
+              <option value="0">ถาวร · 0</option>
+              <option value="1">1 ชั่วโมง · 1</option>
+              <option value="2">2 ชั่วโมง · 2</option>
+              <option value="3">3 ชั่วโมง · 3</option>
+              <option value="4">4 ชั่วโมง · 4</option>
+              <option value="5">5 ชั่วโมง · 5</option>
+              <option value="6">6 ชั่วโมง · 6</option>
+              <option value="7">10 ชั่วโมง · 7</option>
+              <option value="8">12 ชั่วโมง · 8</option>
+              <option value="9">1 วัน · 9</option>
+              <option value="10">3 วัน · 10</option>
+              <option value="11">5 วัน · 11</option>
+              <option value="12">7 วัน · 12</option>
+              <option value="13">10 วัน · 13</option>
+              <option value="14">14 วัน · 14</option>
+              <option value="15">15 วัน · 15</option>
+              <option value="16">20 วัน · 16</option>
+              <option value="17">30 วัน · 17</option>
+              <option value="18">45 วัน · 18</option>
+              <option value="19">60 วัน · 19</option>
+              <option value="20">90 วัน · 20</option>
+              <option value="21">100 วัน · 21</option>
+              <option value="22">120 วัน · 22</option>
+              <option value="23">180 วัน · 23</option>
+              <option value="24">270 วัน · 24</option>
+              <option value="25">365 วัน · 25</option>
+              <option value="26">3 นาที · 26</option>
+              <option value="27">30 นาที · 27</option>
+              <option value="28">90 นาที · 28</option>
+              <option value="29">10 นาที · 29</option>
+            </select></label>
           <label>Amount<input name="amount" type="number" min="1" value="1" required></label>
         </div>
         <fieldset class="flags">
@@ -208,7 +239,7 @@
           <label><input name="movable" type="checkbox"> Itemmove</label>
         </fieldset>
         <div class="builder-actions">
-          <button id="add-reward" class="primary" type="submit" disabled>Add to reward table</button>
+          <button id="add-reward" class="primary" type="submit">Add to reward table</button>
           <a href="#lookup">Find an item</a>
           <a id="view-rewards" href="#bulk-grid" hidden>View reward table</a>
         </div>

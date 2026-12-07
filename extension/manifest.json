@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Cabal Reward QA for Google Sheets",
+  "version": "0.1.0",
+  "description": "Check Cabal reward tables and review ItemOption interpretations locally.",
+  "permissions": ["storage"],
+  "content_scripts": [{
+    "matches": ["https://docs.google.com/spreadsheets/*"],
+    "run_at": "document_idle",
+    "css": ["content.css"],
+    "js": [
+      "shared/itemkind.js",
+      "shared/bulk-rewards.js",
+      "shared/catalog.js",
+      "sheet-audit.js",
+      "content.js"
+    ]
+  }]
+}
