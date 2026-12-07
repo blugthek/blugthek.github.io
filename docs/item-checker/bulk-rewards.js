@@ -243,32 +243,37 @@
     const { name, stats } = splitRewardName(displayName);
     const errors = [];
     const notes = [];
+    const diagnostics = [];
+    const flag = (severity, fields, message) => {
+      (severity === 'error' ? errors : notes).push(message);
+      diagnostics.push({ severity, fields, message });
+    };
     const kind = integer(kindText);
     const index = integer(indexText);
     const option = integer(optionText);
     const duration = integer(durationText);
     const amount = integer(amountText);
 
-    if (kind === null) errors.push('ItemKind must be an unsigned integer.');
-    if (index === null) errors.push('ItemIndex must be an unsigned integer.');
-    if (option === null) errors.push('ItemOption must be an unsigned integer.');
-    if (duration === null) errors.push('DurationIndex must be an unsigned integer.');
-    if (amount === null || amount < 1n) errors.push('Amount must be a positive integer.');
-    for (const [label, value] of [['Stackable', stackable], ['Itemmove', movable]]) {
-      if (!value) notes.push(label + ' is empty.');
-      else if (!yesNo.test(value)) errors.push(label + ' must be Yes or No.');
+    if (kind === null) flag('error', [0], 'ItemKind must be an unsigned integer.');
+    if (index === null) flag('error', [1], 'ItemIndex must be an unsigned integer.');
+    if (option === null) flag('error', [2], 'ItemOption must be an unsigned integer.');
+    if (duration === null) flag('error', [3], 'DurationIndex must be an unsigned integer.');
+    if (amount === null || amount < 1n) flag('error', [7], 'Amount must be a positive integer.');
+    for (const [field, label, value] of [[4, 'Stackable', stackable], [5, 'Itemmove', movable]]) {
+      if (!value) flag('review', [field], label + ' is empty.');
+      else if (!yesNo.test(value)) flag('error', [field], label + ' must be Yes or No.');
     }
 
     const decoded = kind === null ? null : codec.decodeItemKind(kind);
     if (decoded && index !== null && decoded.ItemIndex !== index) {
-      errors.push('ItemKind resolves to ItemIndex ' + decoded.ItemIndex + '.');
+      flag('error', [1, 0], 'ItemKind resolves to ItemIndex ' + decoded.ItemIndex + '.');
     }
     const names = index === null ? undefined : catalogue.get(String(index));
-    if (index !== null && !names) notes.push('ItemIndex is absent from the catalogue.');
-    else if (names && !names.length) notes.push('The catalogue has no name for this ID.');
+    if (index !== null && !names) flag('review', [1], 'ItemIndex is absent from the catalogue.');
+    else if (names && !names.length) flag('review', [1], 'The catalogue has no name for this ID.');
 
     if (!name) {
-      notes.push('Item Name is empty.');
+      flag('review', [6], 'Item Name is empty.');
     } else if (names?.length) {
       const keys = names.map(nameKey);
       if (!keys.includes(nameKey(name)) && !keys.includes(nameKey(displayName))) {
@@ -277,12 +282,12 @@
         const suffix = quantity ?? upgrade;
         const baseName = suffix ? name.slice(0, suffix.index) : name;
         if (!keys.includes(nameKey(baseName))) {
-          notes.push('Catalogue name: ' + names[0] + (names.length > 1 ? ' (and other aliases)' : '') + '.');
+          flag('review', [6], 'Catalogue name: ' + names[0] + (names.length > 1 ? ' (and other aliases)' : '') + '.');
         } else if (quantity && /^yes$/i.test(stackable) && option !== null &&
             BigInt(quantity[1].replace(/,/g, '')) !== option) {
-          errors.push('Stack quantity in Item Name differs from ItemOption ' + option + '.');
+          flag('error', [2, 6], 'Stack quantity in Item Name differs from ItemOption ' + option + '.');
         } else if (upgrade && decoded && BigInt(upgrade[1] ?? upgrade[2]) !== BigInt(decoded.upgradeLevel)) {
-          errors.push('Upgrade in Item Name differs from decoded +' + decoded.upgradeLevel + '.');
+          flag('error', [0, 6], 'Upgrade in Item Name differs from decoded +' + decoded.upgradeLevel + '.');
         }
       }
     }
@@ -290,21 +295,23 @@
     const recorded = recordedEpicStats.get(String(index) + ':' + String(option));
     if (stats.length && recorded) {
       const statKeys = values => values.map(nameKey).sort().join('|');
-      if (statKeys(stats) !== statKeys(recorded)) notes.push('Pasted stats differ from the recorded stats for this item and option.');
+      if (statKeys(stats) !== statKeys(recorded)) {
+        flag('mismatch', [6, 2], 'Pasted stats differ from the recorded stats for this item and option.');
+      }
     }
 
     if (duration !== null) {
       const periodIndex = durationValue(period, codec.DurationIndex);
       if (!Object.values(codec.DurationIndex).includes(Number(duration))) {
-        notes.push('DurationIndex is outside the supplied duration table.');
+        flag('review', [3], 'DurationIndex is outside the supplied duration table.');
       } else if (periodIndex === undefined) {
-        notes.push('Period label could not be matched to the duration table.');
+        flag('review', [8], 'Period label could not be matched to the duration table.');
       } else if (BigInt(periodIndex) !== duration) {
-        notes.push('Period label maps to DurationIndex ' + periodIndex + ' in the supplied table.');
+        flag('mismatch', [3, 8], 'Period label maps to DurationIndex ' + periodIndex + ' in the supplied table.');
       }
     }
 
-    return { errors, notes, fields: errors.length ? null : [kind, option, duration, amount].map(String) };
+    return { errors, notes, diagnostics, fields: errors.length ? null : [kind, option, duration, amount].map(String) };
   }
 
   function rewardEpicPreview(row, codec) {

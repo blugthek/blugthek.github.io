@@ -33,7 +33,7 @@
         columns = undefined;
         continue;
       }
-      rows.push({ number: index + 1, values });
+      rows.push({ number: index + 1, values, columns });
     }
     return rows;
   }
@@ -62,10 +62,88 @@
       ? 'Confirmed' : 'Different';
   }
 
+  function cellAddress(column, row) {
+    if (!Number.isInteger(column) || column < 0) return null;
+    let label = '';
+    for (let value = column + 1; value > 0; value = Math.floor((value - 1) / 26)) {
+      label = String.fromCharCode(65 + (value - 1) % 26) + label;
+    }
+    return label + row;
+  }
+
+  function cellLink(url, cell) {
+    const target = new URL(url);
+    const fragment = new URLSearchParams(target.hash.slice(1));
+    const gid = fragment.get('gid') ?? target.searchParams.get('gid');
+    if (gid !== null) fragment.set('gid', gid);
+    fragment.set('range', cell);
+    target.hash = fragment;
+    return target.href;
+  }
+
+
+  const upgradeSuffix = /(\(\s*(?:Chaos\s+)?Upgrade\s*\+\s*)(\d+)(\s*\))\s*$|(\s*\+\s*)(\d+)\s*$/i;
+  const quantitySuffix = /([\s\u00a0]*[x×]\s*)(\d{1,3}(?:,\d{3})+|\d+)\s*$/i;
+
+  // Offers the two ways to resolve a mismatch: change the structured value or change the displayed text.
+  // Each fix names the cell to edit and the exact text to put there.
+  function fixesFor(diagnostic, { row, number, columns, periods, bulk, kind }) {
+    const at = field => cellAddress(columns?.[field], number);
+    const fix = (field, label, value) => ({ field, cell: at(field), label, value: String(value) });
+    const { name, suffix } = bulk.splitRewardName(row[6]);
+
+    let match = /^Period label maps to DurationIndex (\d+)/.exec(diagnostic.message);
+    if (match) {
+      const label = periods.get(Number(row[3]));
+      return [
+        fix(3, 'Set DurationIndex to ' + match[1] + ' (keep the Period label)', match[1]),
+        ...(label ? [fix(8, 'Set Period to "' + label + '" (keep the DurationIndex)', label)] : []),
+      ];
+    }
+
+    match = /^Upgrade in Item Name differs from decoded \+(\d+)/.exec(diagnostic.message);
+    if (match) {
+      const named = upgradeSuffix.exec(name);
+      const wanted = named ? Number(named[2] ?? named[5]) : null;
+      const level = Number(match[1]);
+      const fixes = [];
+      if (wanted !== null) {
+        const decoded = kind.decodeItemKind(optionNumber(row[0]));
+        const encoded = kind.encodeItemKind(decoded.ItemIndex, {
+          upgradeLevel: wanted,
+          extreme: decoded.extreme,
+          divine: decoded.divine,
+          AccountsBelonging: decoded.AccountsBelonging,
+          CharacterAttribution: decoded.CharacterAttribution,
+          Special: decoded.Special,
+        });
+        fixes.push(fix(0, 'Set ItemKind to +' + wanted + ' (keep the name)', encoded));
+      }
+      const renamed = level === 0
+        ? name.replace(upgradeSuffix, '').trimEnd()
+        : name.replace(upgradeSuffix, (all, open, digits, close, plus) => open !== undefined
+          ? open + level + close : plus + level);
+      fixes.push(fix(6, 'Set Item Name to +' + level + ' (keep the ItemKind)', renamed + suffix));
+      return fixes;
+    }
+
+    match = /^Stack quantity in Item Name differs from ItemOption (\d+)/.exec(diagnostic.message);
+    if (match) {
+      const named = quantitySuffix.exec(name);
+      if (!named) return [];
+      const fixes = [fix(2, 'Set ItemOption to ' + named[2].replace(/,/g, '') + ' (keep the name)', named[2].replace(/,/g, ''))];
+      const formatted = named[2].includes(',') ? Number(match[1]).toLocaleString('en-US') : match[1];
+      fixes.push(fix(6, 'Set Item Name quantity to ' + formatted + ' (keep the ItemOption)',
+        name.replace(quantitySuffix, (all, lead) => lead + formatted) + suffix));
+      return fixes;
+    }
+    return [];
+  }
+
   function checkSheet(rows, bulk, kind, catalogue) {
     const periods = new Map(bulk.rewardPeriods(kind));
     const audits = new Map();
-    const results = rows.map(({ number, values }) => {
+    const results = rows.map(({ number, values, columns }) => {
       const row = bulk.fillRewardRow(values, kind, catalogue, periods);
       const checked = bulk.checkRewardRow(row, kind, catalogue);
       const itemKind = optionNumber(row[0]);
@@ -80,12 +158,30 @@
         }
         audits.set(key, audit);
       }
-      return { number, ...checked };
+      const diagnostics = checked.diagnostics.map(({ severity, fields, message }) => {
+        let fixes = [];
+        try {
+          fixes = fixesFor({ message }, { row, number, columns, periods, bulk, kind });
+        } catch {
+          // A malformed cell simply gets no suggested fix.
+        }
+        return {
+          severity,
+          message,
+          fixes,
+          cells: fields.map(field => ({
+            address: cellAddress(columns?.[field], number),
+            label: bulk.columns[field],
+            value: values[field],
+          })),
+        };
+      });
+      return { number, ...checked, diagnostics };
     });
     return { rows: results, audits: [...audits.values()] };
   }
 
-  const api = { sheetAddress, rewardRows, auditState, checkSheet };
+  const api = { sheetAddress, rewardRows, auditState, checkSheet, cellLink };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.cabalSheetAudit = api;
 })();

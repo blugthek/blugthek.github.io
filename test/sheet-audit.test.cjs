@@ -73,6 +73,28 @@ test('does not resume checking on numbered tracker rows after a blank separator'
   assert.equal(checked.rows.filter(row => row.errors.length || row.notes.length).length, 0);
 });
 
+test('maps mismatches to the real Sheets columns after header reordering', () => {
+  const prefix = ','.repeat(25);
+  const csv = [
+    'Rewards',
+    prefix + 'Item Kind,Item Index,Display Name,ระยะเวลา,ItemOption,DurationIndex,Stackable,Amt,Itemmove',
+    prefix + '33559694,33555598,GM\'s Blessing (Lv. 3) Holy Water x20,ถาวร,20,12,Yes,1,No',
+  ].join('\n');
+  const [row] = audit.checkSheet(audit.rewardRows(csv, bulk), bulk, kind, catalogue).rows;
+  assert.deepEqual(row.errors, []);
+  assert.equal(row.diagnostics[0].severity, 'mismatch');
+  assert.deepEqual(row.diagnostics[0].cells, [
+    { address: 'AE3', label: 'DurationIndex', value: '12' },
+    { address: 'AC3', label: 'Period', value: 'ถาวร' },
+  ]);
+  assert.equal(audit.cellLink('https://docs.google.com/spreadsheets/d/demo/edit?gid=42#range=A1', 'AE3'),
+    'https://docs.google.com/spreadsheets/d/demo/edit?gid=42#range=AE3&gid=42');
+
+  const [pasted] = audit.checkSheet(audit.rewardRows(csv, bulk).map(({ number, values }) => ({ number, values })),
+    bulk, kind, catalogue).rows;
+  assert.ok(pasted.diagnostics[0].cells.every(cell => cell.address === null));
+});
+
 test('Reward Builder exposes every duration choice before JavaScript runs', () => {
   const page = readFileSync(require('node:path').resolve(__dirname, '../docs/item-checker/index.html'), 'utf8');
   const picker = page.match(/<select id="reward-duration"([^>]*)>([\s\S]*?)<\/select>/);

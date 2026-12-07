@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Cabal Reward QA for Google Sheets",
-  "version": "0.1.1",
-  "version_name": "bt_0.02",
+  "version": "0.1.3",
+  "version_name": "bt_0.04",
   "description": "Check Cabal reward tables and review ItemOption interpretations locally.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "clipboardWrite"],
   "content_scripts": [{
     "matches": ["https://docs.google.com/spreadsheets/*"],
     "run_at": "document_idle",

@@ -25,7 +25,7 @@
   box-shadow: 0 6px 24px #0005;
 }
 #cbm-sheet-audit h2 { font-size: 16px; margin: 0; }
-#cbm-sheet-audit p { margin: 0; }
+#cbm-sheet-audit p { margin: 0; color: inherit; }
 #cbm-sheet-audit button {
   appearance: none;
   cursor: pointer;
@@ -39,11 +39,37 @@
 #cbm-sheet-audit > button { border-radius: 20px; padding: 8px 12px; }
 #cbm-sheet-audit[data-level=pass] > button { background: #224836; }
 #cbm-sheet-audit[data-level=review] > button { background: #66501e; }
-#cbm-sheet-audit[data-level=error] > button { background: #703737; }
+#cbm-sheet-audit[data-level=error] > button { background: #ad222a; border-color: #ff727a; color: #fff; font-weight: 700; }
 #cbm-sheet-audit button:disabled { opacity: .6; cursor: default; }
 #cbm-sheet-audit :focus-visible { outline: 2px solid #b7dafd; outline-offset: 2px; }
 #cbm-sheet-audit .cbm-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 #cbm-sheet-audit ul { margin: 0; padding-left: 18px; }
+#cbm-sheet-audit .cbm-issues { display: grid; gap: 7px; padding: 0; list-style: none; }
+#cbm-sheet-audit .cbm-issue {
+  display: grid;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid #f97179;
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: #49252c;
+  color: #ffe1e3;
+}
+#cbm-sheet-audit .cbm-issue[data-level=review] { border-color: #d8a84c; background: #3c3222; color: #ffe6a8; }
+#cbm-sheet-audit .cbm-issue-cells { display: flex; flex-wrap: wrap; gap: 5px; }
+#cbm-sheet-audit .cbm-issue-cell {
+  padding: 2px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: inherit;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#cbm-sheet-audit a.cbm-issue-cell:hover { background: #fff2; }
+#cbm-sheet-audit .cbm-fixes { display: grid; gap: 5px; justify-items: start; }
+#cbm-sheet-audit .cbm-fixes small { color: inherit; opacity: .85; }
+#cbm-sheet-audit .cbm-fixes button { text-align: left; font-size: 12px; background: #0003; border-color: currentColor; color: inherit; }
+#cbm-sheet-audit .cbm-fixes button:hover { background: #fff2; }
 #cbm-sheet-audit form { display: grid; gap: 7px; margin: 0; border-top: 1px solid #414c5d; padding-top: 10px; }
 #cbm-sheet-audit form button { justify-self: start; }
 #cbm-sheet-audit select, #cbm-sheet-audit textarea {
@@ -59,4 +85,13 @@
   font: inherit;
 }
 #cbm-sheet-audit .cbm-observed { color: #bec8d5; white-space: pre-wrap; overflow-wrap: anywhere; }
+#cbm-sheet-audit form[data-level=error] .cbm-observed { color: #ffb6bb; }
 #cbm-sheet-audit summary { cursor: pointer; }
+html[data-cbm-reward-focus=error] .active-cell-border {
+  border-color: #df192b !important;
+  outline: 2px solid #df192b !important;
+}
+html[data-cbm-reward-focus=review] .active-cell-border {
+  border-color: #b47208 !important;
+  outline: 2px solid #b47208 !important;
+}

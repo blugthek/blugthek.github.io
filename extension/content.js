@@ -43,7 +43,15 @@
   auto.checked = true;
   autoLabel.prepend(auto);
   const issues = add(body, 'ul');
+  issues.className = 'cbm-issues';
   issues.hidden = true;
+
+  const confirmedLabel = add(body, 'label');
+  const showConfirmed = add(confirmedLabel, 'input');
+  showConfirmed.type = 'checkbox';
+  const confirmedText = add(confirmedLabel, 'span');
+  confirmedLabel.prepend(showConfirmed);
+  confirmedLabel.hidden = true;
 
   const review = add(body, 'form');
   const auditLabel = add(review, 'label', 'ItemOption audit');
@@ -77,6 +85,7 @@
   let selectedKey = '';
   let dirty = false;
   let lastError = '';
+  const flaggedCells = new Map();
 
   function describeStatus(message, level = '') {
     badge.textContent = 'Cabal QA · ' + message;
@@ -91,6 +100,7 @@
     const entry = selectedAudit();
     if (!entry) return;
     const record = records[entry.key];
+    review.dataset.level = audit.auditState(entry, record) === 'Different' ? 'error' : '';
     observed.textContent = entry.observations.map(item => 'Row ' + item.row + ' · ' + item.text).join('\n');
     if (selectedKey !== entry.key || !dirty) {
       expected.value = record?.expected ?? entry.observations[0].text;
@@ -100,42 +110,139 @@
     selectedKey = entry.key;
   }
 
+  function updateSelectionHighlight() {
+    const root = document.documentElement;
+    const nameBox = flaggedCells.size ? document.querySelector('#t-name-box') : null;
+    const input = nameBox?.matches('input') ? nameBox : nameBox?.querySelector('input');
+    const cell = (input?.value ?? '').trim().replace(/\$/g, '').toUpperCase();
+    const level = flaggedCells.get(cell);
+    if (level) root.dataset.cbmRewardFocus = level;
+    else delete root.dataset.cbmRewardFocus;
+  }
+
+  function goToCell(cell) {
+    const link = audit.cellLink(location.href, cell);
+    // Repeat the range navigation if Sheets kept its previous link in the address bar.
+    if (link === location.href) {
+      const current = new URL(location.href);
+      const fragment = new URLSearchParams(current.hash.slice(1));
+      fragment.delete('range');
+      current.hash = fragment;
+      history.replaceState(history.state, '', current);
+    }
+    location.href = link;
+  }
+
+  async function applyFix(button, fix, original) {
+    try {
+      await navigator.clipboard.writeText(fix.value);
+      button.textContent = fix.cell
+        ? 'Copied · select ' + fix.cell + ' and paste (Ctrl+V)'
+        : 'Copied · paste it into the ' + fix.label.split(' ')[1] + ' cell';
+    } catch {
+      button.textContent = 'Copy blocked · type: ' + fix.value;
+    }
+    if (fix.cell) goToCell(fix.cell);
+    setTimeout(() => { button.textContent = original; }, 6000);
+  }
+
+  function addIssue(row, diagnostic) {
+    const level = diagnostic.severity === 'review' ? 'review' : 'error';
+    const card = add(issues, 'li');
+    card.className = 'cbm-issue';
+    card.dataset.level = level;
+    const heading = { error: 'Fix', mismatch: 'Mismatch', review: 'Review' }[diagnostic.severity];
+    add(card, 'strong', 'Row ' + row.number + ' · ' + heading);
+    add(card, 'p', diagnostic.message);
+    const cells = add(card, 'div');
+    cells.className = 'cbm-issue-cells';
+    for (const { address: cell, label, value } of diagnostic.cells) {
+      const chip = add(cells, cell ? 'a' : 'span', (cell ? cell + ' · ' : '') + label + ' · ' + (value || 'Empty'));
+      chip.className = 'cbm-issue-cell';
+      if (!cell) continue;
+      chip.href = audit.cellLink(location.href, cell);
+      chip.title = 'Select ' + cell + ' in Google Sheets';
+      chip.addEventListener('click', event => {
+        if (chip.href !== location.href) return;
+        event.preventDefault();
+        goToCell(cell);
+      });
+    }
+    if (diagnostic.fixes?.length) {
+      const fixes = add(card, 'div');
+      fixes.className = 'cbm-fixes';
+      add(fixes, 'small', 'Which side is right? Pick one to copy the corrected value.');
+      for (const fix of diagnostic.fixes) {
+        const button = add(fixes, 'button', fix.label);
+        button.type = 'button';
+        button.title = 'Copies: ' + fix.value;
+        button.addEventListener('click', () => applyFix(button, fix, fix.label));
+      }
+    }
+  }
+
   function render() {
     issues.replaceChildren();
-    review.hidden = !report?.audits.length;
+    flaggedCells.clear();
+    review.hidden = true;
+    confirmedLabel.hidden = true;
     if (!report?.rows.length) {
       issues.hidden = true;
       describeStatus(lastError ? 'Read unavailable' : 'No reward table');
       status.textContent = lastError || 'No rows with a reward header were found on this tab.';
+      updateSelectionHighlight();
       return;
     }
 
     const errors = report.rows.filter(row => row.errors.length);
     const notes = report.rows.filter(row => !row.errors.length && row.notes.length);
+    const mismatches = notes.filter(row => row.diagnostics.some(issue => issue.severity === 'mismatch'));
     const state = entry => audit.auditState(entry, records[entry.key]);
     const audits = report.audits.filter(entry => state(entry) !== 'Confirmed');
     const count = report.rows.length - errors.length - notes.length;
-    describeStatus(errors.length ? errors.length + ' to fix' : notes.length ? notes.length + ' to review' :
+    describeStatus(errors.length ? errors.length + ' to fix' :
+      mismatches.length ? mismatches.length + (mismatches.length === 1 ? ' mismatch' : ' mismatches') :
+      notes.length ? notes.length + ' to review' :
       audits.length ? 'Rows pass · ' + audits.length + ' audits' : 'Table checks passed',
-      errors.length ? 'error' : notes.length || audits.length ? 'review' : 'pass');
+      errors.length || mismatches.length ? 'error' : notes.length || audits.length ? 'review' : 'pass');
     status.textContent = report.source + ' · ' + count + ' passed · ' + notes.length + ' to review · ' +
       errors.length + ' to fix · ' + audits.length + ' option audits' + (lastError ? '. ' + lastError : '');
-    for (const row of [...errors, ...notes].slice(0, 8)) {
-      add(issues, 'li', 'Row ' + row.number + ' · ' + [...row.errors, ...row.notes].join(' '));
+    const redReviews = new Set(mismatches);
+    const flagged = [...errors, ...mismatches, ...notes.filter(row => !redReviews.has(row))];
+    for (const [index, row] of flagged.entries()) {
+      for (const issue of row.diagnostics) {
+        for (const { address: cell } of issue.cells) {
+          if (cell && flaggedCells.get(cell) !== 'error') {
+            flaggedCells.set(cell, issue.severity === 'review' ? 'review' : 'error');
+          }
+        }
+        if (index < 8) addIssue(row, issue);
+      }
     }
     if (errors.length + notes.length > 8) add(issues, 'li', 'Showing the first 8 flagged rows.');
     issues.hidden = !issues.children.length;
+    updateSelectionHighlight();
 
+    // Confirmed options are not shown again unless the person asks for them. A confirmed option whose
+    // displayed text later changes becomes 'Different' and is prompted again automatically.
+    const confirmed = report.audits.filter(item => state(item) === 'Confirmed');
+    confirmedLabel.hidden = !confirmed.length;
+    confirmedText.textContent = ' Show ' + confirmed.length + ' confirmed option' + (confirmed.length === 1 ? '' : 's');
+    const listed = showConfirmed.checked ? [...audits, ...confirmed] : audits;
+    review.hidden = !listed.length;
     const prior = selectedKey;
     choices.replaceChildren();
-    for (const entry of [...audits, ...report.audits.filter(item => state(item) === 'Confirmed')]) {
+    for (const entry of listed) {
       const option = add(choices, 'option', state(entry) + ' · ' + entry.itemKind + ' / ' + entry.itemOption);
       option.value = entry.key;
     }
-    if (report.audits.some(entry => entry.key === prior)) choices.value = prior;
+    if (listed.some(entry => entry.key === prior)) choices.value = prior;
     showAudit();
   }
 
+  showConfirmed.addEventListener('change', () => {
+    if (report) render();
+  });
   choices.addEventListener('change', () => {
     dirty = false;
     showAudit();
@@ -159,7 +266,7 @@
       records[entry.key] = record;
       if (selectedKey === entry.key) dirty = false;
       render();
-      if (selectedKey === entry.key) auditStatus.textContent = ' Saved locally.';
+      auditStatus.textContent = ' Saved locally.';
     } catch {
       auditStatus.textContent = ' Could not save this audit.';
     } finally {
@@ -237,6 +344,9 @@
     lastError = '';
     issues.hidden = true;
     review.hidden = true;
+    confirmedLabel.hidden = true;
+    flaggedCells.clear();
+    updateSelectionHighlight();
     status.textContent = message;
     describeStatus(label);
   }
@@ -255,10 +365,16 @@
 
   check.addEventListener('click', refresh);
   auto.addEventListener('change', routineCheck);
-  window.addEventListener('hashchange', routineCheck);
+  window.addEventListener('hashchange', () => {
+    if (address()?.key !== activeKey) routineCheck();
+    else updateSelectionHighlight();
+  });
   window.addEventListener('focus', routineCheck);
   document.addEventListener('visibilitychange', routineCheck);
   setInterval(routineCheck, 30000);
+  setInterval(() => {
+    if (flaggedCells.size && document.visibilityState === 'visible') updateSelectionHighlight();
+  }, 150);
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     for (const [key, change] of Object.entries(changes)) {
