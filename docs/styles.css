@@ -41,6 +41,7 @@ button, input, textarea, select { font: inherit; }
   flex: 0 0 auto;
 }
 .current-page, .top-links { font-size: .9rem; }
+.top-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem 1rem; }
 .current-page { color: var(--muted); }
 
 h1, h2, h3, p, dl { margin: 0; }
@@ -312,6 +313,9 @@ legend, .hint { font-size: .85rem; color: var(--muted); }
 .epic-output { display: grid; gap: .25rem; }
 .epic-output .code-result { margin-bottom: .25rem; }
 .epic-error, #epic-load-status { color: var(--error); }
+#extension-download { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .9rem; }
+#extension-download p { color: var(--muted); max-width: 55ch; }
+.install-steps li + li { margin-top: .35rem; }
 #epic-copy-status:empty { display: none; }
 @media (max-width: 500px) {
   .epic-load { grid-template-columns: minmax(0, 1fr); }
