@@ -70,6 +70,14 @@
   auditStatus.setAttribute('role', 'status');
   review.hidden = true;
 
+  const exportActions = add(body, 'div');
+  exportActions.className = 'cbm-actions';
+  const exportCount = add(exportActions, 'span', 'Loading saved audits…');
+  const exportJsonl = add(exportActions, 'button', 'Export JSONL');
+  const exportCsv = add(exportActions, 'button', 'Export CSV');
+  exportCsv.title = 'In Excel, import itemKind and itemOption as Text to keep every digit.';
+  exportJsonl.disabled = exportCsv.disabled = true;
+
   const manual = add(body, 'details');
   add(manual, 'summary', 'Check a pasted selection');
   const pasteLabel = add(manual, 'label', 'Paste reward rows from Sheets');
@@ -86,6 +94,31 @@
   let dirty = false;
   let lastError = '';
   const flaggedCells = new Map();
+
+  function updateAuditExport() {
+    const count = audit.confirmedAudits(records).length;
+    exportCount.textContent = count + (count === 1 ? ' saved audit' : ' saved audits');
+    exportJsonl.disabled = exportCsv.disabled = count === 0;
+  }
+
+  function downloadAudits(format) {
+    const confirmed = audit.confirmedAudits(records);
+    if (!confirmed.length) return;
+    const isCsv = format === 'csv';
+    const data = isCsv ? audit.buildAuditCsv(confirmed) : confirmed.map(record => JSON.stringify(record)).join('\n') + '\n';
+    const type = isCsv ? 'text/csv;charset=utf-8' : 'application/jsonl;charset=utf-8';
+    const link = add(exportActions, 'a');
+    link.hidden = true;
+    link.href = URL.createObjectURL(new Blob([data], { type }));
+    link.download = 'cabal-confirmed-audits.' + format;
+    link.click();
+    const url = link.href;
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  exportJsonl.addEventListener('click', () => downloadAudits('jsonl'));
+  exportCsv.addEventListener('click', () => downloadAudits('csv'));
 
   function describeStatus(message, level = '') {
     badge.textContent = 'Cabal QA · ' + message;
@@ -381,9 +414,13 @@
       if (change.newValue === undefined) delete records[key];
       else records[key] = change.newValue;
     }
+    updateAuditExport();
     if (report) render();
   });
   chrome.storage.local.get(null).then(saved => {
     records = saved;
-  }).catch(() => {}).finally(routineCheck);
+    updateAuditExport();
+  }).catch(() => {
+    exportCount.textContent = 'Saved audits unavailable';
+  }).finally(routineCheck);
 })();

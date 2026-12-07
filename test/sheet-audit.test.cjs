@@ -8,6 +8,33 @@ require('../docs/item-checker/catalog.js');
 
 const catalogue = new Map(globalThis.cabalItemCatalog.items);
 
+test('exports saved audit pairs with exact IDs, multiline text, and no sheet metadata', () => {
+  const confirmedText = 'คำอธิบาย "คูปอง"\nใช้กับบัญชีนี้';
+  const observations = ['คูปอง x1,000', 'คูปอง\nแบบพิเศษ'];
+  const confirmedAt = '2026-12-07T05:00:00.000Z';
+  const saved = audit.confirmedAudits({
+    'reward-audit:9007199254740993:806758360': {
+      expected: confirmedText, observed: observations, updatedAt: confirmedAt, sheetUrl: 'private',
+    },
+    'reward-audit:2:3': { expected: ' =1+1' },
+    'reward-audit:4:5': { observed: observations },
+    'reward-audit:bad:6': { expected: 'Invalid IDs' },
+    otherSetting: { expected: 'Unrelated setting' },
+  });
+  assert.deepEqual(saved, [
+    { itemKind: '9007199254740993', itemOption: '806758360', confirmedText, observations, confirmedAt },
+    { itemKind: '2', itemOption: '3', confirmedText: ' =1+1', observations: [], confirmedAt: null },
+  ]);
+
+  const csv = audit.buildAuditCsv(saved);
+  assert.equal(csv[0], '\uFEFF');
+  assert.deepEqual(bulk.parseDelimitedRows(csv, ','), [
+    ['itemKind', 'itemOption', 'confirmedText', 'observationsJson', 'confirmedAt'],
+    ['9007199254740993', '806758360', confirmedText, JSON.stringify(observations), confirmedAt],
+    ['2', '3', "' =1+1", '[]', ''],
+  ]);
+});
+
 test('scopes automatic reads to the current Google Sheets tab', () => {
   const url = new URL('https://docs.google.com/spreadsheets/u/1/d/test_sheet/edit?gid=4#gid=21&range=A1:C5');
   assert.equal(audit.sheetAddress(url).urls[0],

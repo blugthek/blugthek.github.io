@@ -62,6 +62,35 @@
       ? 'Confirmed' : 'Different';
   }
 
+  function confirmedAudits(records) {
+    const confirmed = [];
+    for (const [key, record] of Object.entries(records)) {
+      if (!key.startsWith(auditPrefix) || typeof record?.expected !== 'string' || !record.expected.trim()) continue;
+      const pair = /^(\d+):(\d+)$/.exec(key.slice(auditPrefix.length));
+      if (!pair) continue;
+      confirmed.push({
+        itemKind: pair[1],
+        itemOption: pair[2],
+        confirmedText: record.expected,
+        observations: Array.isArray(record.observed) ? record.observed.filter(text => typeof text === 'string') : [],
+        confirmedAt: typeof record.updatedAt === 'string' ? record.updatedAt : null,
+      });
+    }
+    return confirmed;
+  }
+
+  function buildAuditCsv(audits) {
+    function quote(value) {
+      const text = /^[-=+@－＝＋＠]/.test(value.trimStart()) ? "'" + value : value;
+      return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    const header = 'itemKind,itemOption,confirmedText,observationsJson,confirmedAt';
+    const rows = audits.map(({ itemKind, itemOption, confirmedText, observations, confirmedAt }) =>
+      [itemKind, itemOption, confirmedText, JSON.stringify(observations), confirmedAt ?? ''].map(quote).join(','));
+    return '\uFEFF' + [header, ...rows].join('\r\n');
+  }
+
   function cellAddress(column, row) {
     if (!Number.isInteger(column) || column < 0) return null;
     let label = '';
@@ -181,7 +210,7 @@
     return { rows: results, audits: [...audits.values()] };
   }
 
-  const api = { sheetAddress, rewardRows, auditState, checkSheet, cellLink };
+  const api = { sheetAddress, rewardRows, auditState, confirmedAudits, buildAuditCsv, checkSheet, cellLink };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.cabalSheetAudit = api;
 })();
