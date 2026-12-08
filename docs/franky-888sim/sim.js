@@ -11,6 +11,8 @@
   const HISTORY_LIMIT = 1000;
   const HISTORY_PAGE_SIZE = 100;
   const spinButtons = ['spin', 'spin-10', 'spin-100'];
+  const rewardHeaders = ['Item', 'Rank', 'Awarded amount', 'Reward weight', 'THB', 'Crit'];
+  const rewardDefaults = { amount: 1, chance: 1, thb: 0, crit: 1 };
 
   let baseData = null;
   let data = null;
@@ -18,10 +20,11 @@
   let symbolKeys = [];
   let ranks = {};
   let busy = false;
+  let importing = false;
   let spins = 0;
   let totalValue = 0;
   let best = null;
-  let counts = {};
+  let counts = Object.create(null);
   let history = [];
   let historyPage = 0;
 
@@ -179,11 +182,12 @@
     $('stat-value').textContent = money.format(totalValue);
     $('stat-ev').textContent = spins ? money.format(totalValue / spins) : '—';
 
-    $('rank-counts').replaceChildren(...data.branches.map(branch => {
-      const count = counts[branch.key] ?? 0;
+    const rankKeys = new Set([...data.branches.map(branch => branch.key), ...Object.keys(counts)]);
+    $('rank-counts').replaceChildren(...Array.from(rankKeys, key => {
+      const count = counts[key] ?? 0;
       const row = element('li');
       const share = spins ? ((count / spins) * 100).toFixed(1) + '%' : '—';
-      row.append(rankPill(branch.key), element('span', number.format(count) + ' · ' + share));
+      row.append(rankPill(key), element('span', number.format(count) + ' · ' + share));
       return row;
     }));
   }
@@ -251,10 +255,10 @@
 
   // ---------- editor ----------
 
-  function saveEdits() {
+  function saveEdits(message = 'Saved in this browser. Download the JSON to publish these edits.') {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      $('data-status').textContent = 'Saved in this browser. Download the JSON to publish these edits.';
+      $('data-status').textContent = message;
     } catch (error) {
       $('data-status').textContent = 'Could not save in this browser (' + error.message + '). Use Download JSON.';
     }
@@ -268,8 +272,8 @@
     return node;
   }
 
-  function editNumber(obj, key, step) {
-    const node = input('number', obj[key] ?? 0, step ?? 1);
+  function editNumber(obj, key, step, defaultValue = 0) {
+    const node = input('number', obj[key] ?? defaultValue, step ?? 1);
     node.min = '0';
     node.addEventListener('input', () => {
       const value = node.valueAsNumber;
@@ -278,7 +282,7 @@
       saveEdits();
       renderOdds();
     });
-    node.addEventListener('change', () => { node.value = obj[key] ?? 0; });
+    node.addEventListener('change', () => { node.value = obj[key] ?? defaultValue; });
     return node;
   }
 
@@ -293,14 +297,14 @@
     return node;
   }
 
-  function rankSelect(obj) {
+  function rankSelect(obj, defaultRank) {
     const select = document.createElement('select');
     for (const key of Object.keys(data.ranks)) {
       const option = element('option', data.ranks[key].label ?? key);
       option.value = key;
       select.append(option);
     }
-    select.value = obj.rank ?? Object.keys(data.ranks)[0];
+    select.value = obj.rank ?? defaultRank;
     select.addEventListener('change', () => {
       obj.rank = select.value;
       saveEdits();
@@ -368,7 +372,7 @@
     const table = element('table');
     table.className = 'edit-table';
     const head = element('tr');
-    for (const label of ['Item', 'Rank', 'Awarded amount', 'Reward weight', 'THB', 'Crit', '']) head.append(element('th', label));
+    for (const label of [...rewardHeaders, '']) head.append(element('th', label));
     const thead = element('thead');
     thead.append(head);
     const tbody = element('tbody');
@@ -378,11 +382,11 @@
       const nameCell = element('td');
       nameCell.append(editText(item, 'name'));
       const rankCell = element('td');
-      rankCell.append(rankSelect(item));
+      rankCell.append(rankSelect(item, branch.key));
       row.append(nameCell, rankCell);
       for (const [key, step] of [['amount', 1], ['chance', 0.01], ['thb', 0.01], ['crit', 1]]) {
         const cell = element('td');
-        cell.append(editNumber(item, key, step));
+        cell.append(editNumber(item, key, step, rewardDefaults[key]));
         row.append(cell);
       }
       const remove = element('button', 'Delete');
@@ -410,16 +414,23 @@
       branch.items.push({
         name: 'New reward',
         rank: branch.items[0]?.rank ?? Object.keys(data.ranks)[0],
-        amount: 1,
-        chance: 1,
-        thb: 0,
-        crit: 1,
+        ...rewardDefaults,
       });
       saveEdits();
       renderEditor();
       renderOdds();
     });
-    block.append(add);
+    const actions = element('div');
+    actions.className = 'edit-actions';
+    const copy = element('button', 'Copy CSV');
+    copy.type = 'button';
+    copy.setAttribute('aria-label', 'Copy ' + rankLabel(branch.key) + ' rewards as CSV');
+    const status = element('span');
+    status.className = 'hint';
+    status.setAttribute('role', 'status');
+    copy.addEventListener('click', () => copyRewardTable(branch, status));
+    actions.append(add, copy, status);
+    block.append(actions);
     return block;
   }
 
@@ -448,30 +459,137 @@
     $('data-status').textContent = 'Downloaded rewards.json — put it next to index.html to publish these numbers.';
   }
 
-  async function copyJson() {
-    const text = JSON.stringify(data, null, 2);
+  async function copyText(text, status, label, html) {
+    document.querySelectorAll('.copy-fallback').forEach(node => node.remove());
     try {
+      if (html && typeof ClipboardItem === 'function') {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+            'text/html': new Blob([html], { type: 'text/html' }),
+          })]);
+          status.textContent = label + ' copied.';
+          return;
+        } catch {
+          // Plain text is still available when the browser rejects HTML clipboard data.
+        }
+      }
       await navigator.clipboard.writeText(text);
-      $('data-status').textContent = 'Copied the JSON to your clipboard.';
-    } catch (error) {
-      document.querySelectorAll('.copy-fallback').forEach(node => node.remove());
-      $('data-status').textContent = 'Clipboard is blocked by the browser — the JSON below is selected, press Ctrl+C to copy.';
+      status.textContent = label + ' copied.';
+    } catch {
+      status.textContent = 'Press Ctrl+C or ⌘C to copy the selected ' + label + '.';
       const box = element('textarea');
       box.className = 'copy-fallback';
+      box.setAttribute('aria-label', label);
       box.value = text;
       box.rows = 8;
-      $('data-status').after(box);
+      box.readOnly = true;
+      status.after(box);
       box.focus();
       box.select();
     }
   }
 
-  function resetEdits() {
-    try { localStorage.removeItem(STORAGE_KEY); } catch (error) { /* ignore */ }
-    data = JSON.parse(JSON.stringify(baseData));
+  function copyRewardTable(branch, status) {
+    const rows = [rewardHeaders, ...branch.items.map(item => [item.name, rankLabel(item.rank ?? branch.key),
+      ...Object.keys(rewardDefaults).map(key => item[key] ?? rewardDefaults[key])].map(value => {
+      const text = String(value);
+      return /^[-=+@－＝＋＠]/.test(text.trimStart()) ? "'" + text : text;
+    }))];
+    const csv = rows.map(row => row.map(value => /[",\r\n]/.test(value)
+      ? '"' + value.replace(/"/g, '""') + '"' : value).join(',')).join('\r\n');
+    const table = element('table');
+    for (const [index, values] of rows.entries()) {
+      const row = table.insertRow();
+      row.append(...values.map(value => element(index === 0 ? 'th' : 'td', value)));
+    }
+    return copyText(csv, status, 'CSV', table.outerHTML);
+  }
+
+  function validateRewards(candidate) {
+    const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const isNumber = value => Number.isFinite(value) && value >= 0;
+    if (!isObject(candidate) || !Array.isArray(candidate.branches) || !candidate.branches.length ||
+        !isObject(candidate.ranks) || !isObject(candidate.symbols)) {
+      throw new Error('Choose a Franky rewards.json with branches, ranks, and symbols.');
+    }
+    if (!Object.keys(candidate.ranks).length || Object.values(candidate.ranks).some(rank =>
+      !isObject(rank) || typeof rank.label !== 'string')) {
+      throw new Error('Each rank needs a label.');
+    }
+    const symbolCount = Object.keys(candidate.symbols).length;
+    if (Object.values(candidate.symbols).some(symbol =>
+      !isObject(symbol) || typeof symbol.name !== 'string' || typeof symbol.glyph !== 'string')) {
+      throw new Error('Each reel symbol needs a name and a glyph.');
+    }
+    if (candidate.notes != null && (!Array.isArray(candidate.notes) ||
+        candidate.notes.some(note => typeof note !== 'string'))) {
+      throw new Error('Notes must be a list of text entries.');
+    }
+
+    const used = new Set();
+    for (const [index, branch] of candidate.branches.entries()) {
+      const where = 'Outcome ' + (index + 1);
+      if (!isObject(branch) || typeof branch.key !== 'string' || !Object.hasOwn(candidate.ranks, branch.key) ||
+          used.has(branch.key) || !isNumber(branch.chance) || !Array.isArray(branch.items)) {
+        throw new Error(where + ' needs a unique rank key, a nonnegative weight, and a reward list.');
+      }
+      used.add(branch.key);
+      const pattern = branch.pattern ?? 'reels';
+      const hasReels = pattern === 'pair' ? symbolCount >= 2 : pattern === 'distinct' ? symbolCount >= 3
+        : pattern === 'reels' && Array.isArray(branch.reels) && branch.reels.length === 3 &&
+          branch.reels.every(key => typeof key === 'string' && Object.hasOwn(candidate.symbols, key));
+      if (!hasReels) throw new Error(where + ' has an invalid reel pattern.');
+      if (branch.events != null && (!Array.isArray(branch.events) || branch.events.some(event =>
+        !isObject(event) || typeof event.label !== 'string' || !isNumber(event.chance ?? 1)))) {
+        throw new Error(where + ' has an invalid special event.');
+      }
+      for (const [itemIndex, item] of branch.items.entries()) {
+        if (!isObject(item) || typeof item.name !== 'string' ||
+            (item.rank != null && (typeof item.rank !== 'string' || !Object.hasOwn(candidate.ranks, item.rank))) ||
+            ['amount', 'chance', 'thb', 'crit'].some(key => item[key] != null && !isNumber(item[key]))) {
+          throw new Error(where + ', reward ' + (itemIndex + 1) + ' has an invalid name, rank, or number.');
+        }
+      }
+    }
+  }
+
+  async function uploadRewards(event) {
+    const [file] = event.currentTarget.files;
+    event.currentTarget.value = '';
+    if (!file || busy || importing) return;
+    importing = true;
+    updateSpinControls();
+    $('data-status').textContent = 'Reading rewards JSON…';
+    try {
+      const uploaded = JSON.parse(await file.text());
+      validateRewards(uploaded);
+      useData(uploaded);
+      renderOdds();
+      renderNotes();
+      renderStats();
+      renderHistory();
+      renderEditor();
+      saveEdits('Loaded and saved ' + file.name + ' in this browser.');
+    } catch (error) {
+      $('data-status').textContent = 'Could not load ' + file.name + '. ' +
+        (error instanceof SyntaxError ? 'The file is not valid JSON.' : error.message);
+    } finally {
+      importing = false;
+      updateSpinControls();
+    }
+  }
+
+  function useData(next) {
+    data = next;
     symbols = data.symbols ?? {};
     symbolKeys = Object.keys(symbols);
     ranks = data.ranks ?? {};
+  }
+
+  function resetEdits() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (error) { /* ignore */ }
+    useData(structuredClone(baseData));
     $('data-status').textContent = 'Back to the default sheet data.';
     renderOdds();
     renderNotes();
@@ -492,8 +610,8 @@
       });
       if (invalid) issue = 'Give ' + rankLabel(invalid.key) + ' at least one reward with a positive weight.';
     }
-    for (const id of spinButtons) $(id).disabled = busy || Boolean(issue);
-    $('reset').disabled = $('data-reset').disabled = busy;
+    for (const id of spinButtons) $(id).disabled = busy || importing || Boolean(issue);
+    $('reset').disabled = $('data-reset').disabled = $('data-upload').disabled = busy || importing;
     $('odds-warning').textContent = issue;
     $('odds-warning').hidden = !issue;
     return issue;
@@ -538,7 +656,7 @@
     spins = 0;
     totalValue = 0;
     best = null;
-    counts = {};
+    counts = Object.create(null);
     history = [];
     historyPage = 0;
     $('outcome').hidden = true;
@@ -557,8 +675,10 @@
     renderHistory();
   });
   $('edit-toggle').addEventListener('click', () => setEditing($('editor').hidden));
+  $('data-upload').addEventListener('click', () => $('data-file').click());
+  $('data-file').addEventListener('change', uploadRewards);
   $('data-download').addEventListener('click', download);
-  $('data-copy').addEventListener('click', copyJson);
+  $('data-copy').addEventListener('click', () => copyText(JSON.stringify(data, null, 2), $('data-status'), 'JSON'));
   $('data-reset').addEventListener('click', resetEdits);
 
   async function start() {
@@ -570,11 +690,7 @@
 
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (error) { saved = null; }
-      data = saved?.branches?.length ? saved : JSON.parse(JSON.stringify(baseData));
-
-      symbols = data.symbols ?? {};
-      symbolKeys = Object.keys(symbols);
-      ranks = data.ranks ?? {};
+      useData(saved?.branches?.length ? saved : structuredClone(baseData));
 
       renderOdds();
       renderNotes();
