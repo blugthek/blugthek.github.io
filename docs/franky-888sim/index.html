@@ -95,8 +95,13 @@
           <ul id="rank-counts" class="rank-counts"></ul>
         </div>
         <div class="panel">
-          <h3>Recent spins</h3>
-          <ol id="history" class="history"><li class="hint">No spins yet.</li></ol>
+          <h3>Spin history</h3>
+          <nav id="history-pages" class="history-pages" aria-label="Spin history pages" hidden>
+            <button id="history-newer" type="button" aria-controls="history">Newer</button>
+            <p id="history-page-status" class="hint" role="status"></p>
+            <button id="history-older" type="button" aria-controls="history">Older</button>
+          </nav>
+          <ol id="history" class="history" reversed><li class="hint">No spins yet.</li></ol>
         </div>
       </div>
     </section>

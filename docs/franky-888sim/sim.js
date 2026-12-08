@@ -8,7 +8,8 @@
   const number = new Intl.NumberFormat('en-US');
   const money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const STORAGE_KEY = 'franky888.data';
-  const RECENT_SHOWN = 25;
+  const HISTORY_LIMIT = 1000;
+  const HISTORY_PAGE_SIZE = 100;
   const spinButtons = ['spin', 'spin-10', 'spin-100'];
 
   let baseData = null;
@@ -22,6 +23,7 @@
   let best = null;
   let counts = {};
   let history = [];
+  let historyPage = 0;
 
   function element(tag, text) {
     const node = document.createElement(tag);
@@ -125,8 +127,8 @@
     counts[branch.key] = (counts[branch.key] ?? 0) + 1;
     totalValue += result.value;
     if (!best || result.value > best.value) best = result;
-    history.unshift(result);
-    if (history.length > RECENT_SHOWN) history.length = RECENT_SHOWN;
+    history.unshift({ item: { ...item }, rank: item.rank ?? branch.key, value: result.value });
+    if (history.length > HISTORY_LIMIT) history.length = HISTORY_LIMIT;
     return result;
   }
 
@@ -188,16 +190,26 @@
 
   function renderHistory() {
     const list = $('history');
+    $('history-pages').hidden = !history.length;
     if (!history.length) {
       list.replaceChildren(element('li', 'No spins yet.'));
       list.firstChild.className = 'hint';
       return;
     }
-    list.replaceChildren(...history.map(result => {
+
+    const start = historyPage * HISTORY_PAGE_SIZE;
+    const end = Math.min(start + HISTORY_PAGE_SIZE, history.length);
+    const pages = Math.ceil(history.length / HISTORY_PAGE_SIZE);
+    list.start = spins - start;
+    $('history-newer').disabled = historyPage === 0;
+    $('history-older').disabled = historyPage + 1 === pages;
+    $('history-page-status').textContent = 'Page ' + (historyPage + 1) + ' of ' + pages
+      + ' · Spins ' + number.format(spins - start) + '–' + number.format(spins - end + 1);
+    list.replaceChildren(...history.slice(start, end).map(result => {
       const row = element('li');
       const value = element('span', result.value ? money.format(result.value) : '—');
       value.className = 'history-value';
-      row.append(rankPill(result.item.rank ?? result.branch.key), element('span', itemLabel(result.item)), value);
+      row.append(rankPill(result.rank), element('span', itemLabel(result.item)), value);
       return row;
     }));
   }
@@ -500,6 +512,7 @@
       renderReels(result.reels, false);
       renderOutcome(result);
       renderStats();
+      historyPage = 0;
       renderHistory();
       $('slot-status').textContent = times === 1
         ? 'One spin played.'
@@ -527,6 +540,7 @@
     best = null;
     counts = {};
     history = [];
+    historyPage = 0;
     $('outcome').hidden = true;
     $('slot-status').textContent = 'Session reset. Spin when you are ready.';
     renderReels(['?', '?', '?'], false);
@@ -534,6 +548,14 @@
     renderHistory();
   }
   $('reset').addEventListener('click', resetSession);
+  $('history-newer').addEventListener('click', () => {
+    historyPage--;
+    renderHistory();
+  });
+  $('history-older').addEventListener('click', () => {
+    historyPage++;
+    renderHistory();
+  });
   $('edit-toggle').addEventListener('click', () => setEditing($('editor').hidden));
   $('data-download').addEventListener('click', download);
   $('data-copy').addEventListener('click', copyJson);

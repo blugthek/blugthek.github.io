@@ -102,6 +102,7 @@
 .rank-counts, .history { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
 .rank-counts li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: .9rem; }
 .rank-counts li span:last-child { color: var(--muted); font-family: Consolas, monospace; }
+.history-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: .65rem 0; }
 .history li { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr) auto; align-items: center; gap: .6rem; font-size: .88rem; }
 .history li span:nth-child(2) { overflow-wrap: anywhere; }
 .history-value { color: var(--accent-soft); font-family: Consolas, monospace; white-space: nowrap; }
