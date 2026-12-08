@@ -23,7 +23,7 @@
   <main class="wrap">
     <section class="dashboard-heading" aria-labelledby="page-title">
       <div>
-        <p class="eyebrow">21 Dec 2026 – 5 Jan 2027</p>
+        <p id="event-period" class="eyebrow" hidden></p>
         <h1 id="page-title">Franky 888</h1>
         <p class="lead">Try the Franky 888 reward odds with free practice spins.</p>
       </div>
@@ -61,18 +61,38 @@
     <details class="tool-section panel game-rules">
       <summary>Game Rules</summary>
       <h3>How a spin works</h3>
-      <ul>
-        <li>Three Franky symbols award a Legend reward. Three Cleopatras award Mystic, three Mummies award Epic, and three C symbols award 10 Ankh Coins.</li>
-        <li>Two matching symbols award a Rare reward. Three different symbols award Common. The Odds table shows the current chance of each outcome.</li>
-        <li>Each spin is independent. Eligible rewards can roll a ×2 or ×5 critical variant. The configured reward quantity and THB value include the multiplier.</li>
-        <li>On a Legend or Mystic outcome, a special event animation appears half the time under the default rules. It reveals the reward already rolled.</li>
-      </ul>
+      <ul id="spin-rules"></ul>
       <h3>In the live event</h3>
-      <ul>
-        <li>Accounts need at least one character. The daily free spin resets at midnight and expires if unused. Paid spins use Wallet Points, with single spins and 5, 10+3, 50+15, or 100+30 spin packs.</li>
-        <li>Ankh Coins can be exchanged in the Pharaoh’s Treasure Shop and expire when the event ends. Spin milestones unlock at 10, 30, 50, 80, 100, 150, 200, 300, 500, and 1,000 spins.</li>
-        <li>Practice spins use the editable reward table and track results for the current session. Wallet Points, free-spin limits, shop exchanges, and milestone claims apply in the live event.</li>
-      </ul>
+      <ul id="event-rules"></ul>
+      <div id="paid-packs" hidden>
+        <h3>Paid spin packs</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Pack</th><th scope="col">Spins</th><th scope="col">Wallet Points</th><th scope="col">Bonus Ark Gems</th><th scope="col">Bonus Ankh Coins</th></tr></thead>
+            <tbody id="paid-pack-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="builder-actions">
+        <button id="rules-edit-toggle" type="button" aria-controls="rules-editor" aria-expanded="false" disabled>Edit rules</button>
+        <a href="#data-title">Import or export JSON</a>
+      </div>
+      <form id="rules-editor" hidden>
+        <label>Event dates<input id="rules-period" type="text"></label>
+        <label>Spin rules (one per line)<textarea id="rules-spin-input" rows="5"></textarea></label>
+        <label>Live event rules (one per line)<textarea id="rules-event-input" rows="5"></textarea></label>
+        <div class="table-wrap">
+          <table class="edit-table">
+            <thead><tr><th scope="col">Pack</th><th scope="col">Spins</th><th scope="col">Wallet Points</th><th scope="col">Bonus Ark Gems</th><th scope="col">Bonus Ankh Coins</th><th scope="col">Actions</th></tr></thead>
+            <tbody id="rules-pack-editor"></tbody>
+          </table>
+        </div>
+        <div class="builder-actions">
+          <button id="rules-add-pack" type="button">Add pack</button>
+          <button class="primary" type="submit">Save rules</button>
+          <span id="rules-status" class="hint" role="status"></span>
+        </div>
+      </form>
     </details>
 
     <section class="tool-section">
@@ -107,7 +127,7 @@
     </section>
     <section class="tool-section" aria-labelledby="data-title">
       <h2 id="data-title">Editing the data</h2>
-      <p class="section-caption">Rewards, rarity, critical variants, and outcome weights come from <code>rewards.json</code>.</p>
+      <p class="section-caption">Import and export the game rules and reward tables together in <code>rewards.json</code>.</p>
       <div class="panel data-panel">
         <div class="edit-bar">
           <button id="edit-toggle" class="primary" type="button" aria-expanded="false" aria-controls="editor" disabled>Edit data</button>

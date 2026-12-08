@@ -13,6 +13,12 @@
   const spinButtons = ['spin', 'spin-10', 'spin-100'];
   const rewardHeaders = ['Item', 'Rank', 'Awarded amount', 'Reward weight', 'THB', 'Crit'];
   const rewardDefaults = { amount: 1, chance: 1, thb: 0, crit: 1 };
+  const packFields = [
+    ['label', 'Pack'], ['spins', 'Spins'], ['walletPoints', 'Wallet Points'],
+    ['arkGems', 'Bonus Ark Gems'], ['ankhCoins', 'Bonus Ankh Coins'],
+  ];
+  const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const isNumber = value => Number.isFinite(value) && value >= 0;
 
   let baseData = null;
   let data = null;
@@ -253,14 +259,87 @@
     box.replaceChildren(...notes.map(note => element('li', note)));
   }
 
+  function renderRules() {
+    const { eventPeriod, spinNotes, eventNotes, paidPacks } = data.rules;
+    $('event-period').textContent = eventPeriod;
+    $('event-period').hidden = !eventPeriod;
+    $('spin-rules').replaceChildren(...spinNotes.map(note => element('li', note)));
+    $('event-rules').replaceChildren(...eventNotes.map(note => element('li', note)));
+    $('paid-packs').hidden = !paidPacks.length;
+    $('paid-pack-rows').replaceChildren(...paidPacks.map(pack => {
+      const row = element('tr');
+      for (const [key] of packFields) {
+        row.append(element('td', key === 'label' ? pack[key] : number.format(pack[key])));
+      }
+      return row;
+    }));
+    $('rules-edit-toggle').disabled = false;
+  }
+
+  function packEditorRow(pack) {
+    const row = element('tr');
+    for (const [key, label] of packFields) {
+      const field = key === 'label' ? input('text', pack[key]) : input('number', pack[key], 1);
+      if (key !== 'label') field.min = key === 'spins' ? '1' : '0';
+      field.required = true;
+      field.setAttribute('aria-label', label);
+      const cell = element('td');
+      cell.append(field);
+      row.append(cell);
+    }
+    const remove = element('button', 'Remove');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', 'Remove pack');
+    remove.addEventListener('click', () => row.remove());
+    const cell = element('td');
+    cell.append(remove);
+    row.append(cell);
+    return row;
+  }
+
+  function fillRulesEditor() {
+    const { eventPeriod, spinNotes, eventNotes, paidPacks } = data.rules;
+    $('rules-period').value = eventPeriod;
+    $('rules-spin-input').value = spinNotes.join('\n');
+    $('rules-event-input').value = eventNotes.join('\n');
+    $('rules-pack-editor').replaceChildren(...paidPacks.map(packEditorRow));
+    $('rules-status').textContent = '';
+  }
+
+  function saveRules(event) {
+    event.preventDefault();
+    if (importing) return;
+    const lines = id => $(id).value.split('\n').map(line => line.trim()).filter(Boolean);
+    const paidPacks = Array.from($('rules-pack-editor').rows, row =>
+      Object.fromEntries(packFields.map(([key], index) => {
+        const field = row.cells[index].firstElementChild;
+        return [key, key === 'label' ? field.value.trim() : field.valueAsNumber];
+      })));
+    const rules = {
+      eventPeriod: $('rules-period').value.trim(),
+      spinNotes: lines('rules-spin-input'),
+      eventNotes: lines('rules-event-input'),
+      paidPacks,
+    };
+    const status = $('rules-status');
+    try {
+      validateRules(rules);
+      data.rules = rules;
+      renderRules();
+      saveEdits('Rules saved in this browser.', status);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
   // ---------- editor ----------
 
-  function saveEdits(message = 'Saved in this browser. Download the JSON to publish these edits.') {
+  function saveEdits(message = 'Saved in this browser. Download the JSON to publish these edits.', status = $('data-status')) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      $('data-status').textContent = message;
+      status.textContent = message;
     } catch (error) {
-      $('data-status').textContent = 'Could not save in this browser (' + error.message + '). Use Download JSON.';
+      status.textContent = 'Could not save in this browser (' + error.message + '). Use Download JSON.';
     }
   }
 
@@ -506,9 +585,21 @@
     return copyText(csv, status, 'CSV', table.outerHTML);
   }
 
+  function validateRules(rules) {
+    const isTextList = list => Array.isArray(list) && list.every(entry => typeof entry === 'string');
+    if (!isObject(rules) || typeof rules.eventPeriod !== 'string' ||
+        !isTextList(rules.spinNotes) || !isTextList(rules.eventNotes) || !Array.isArray(rules.paidPacks)) {
+      throw new Error('Rules need event dates, both lists of notes, and a list of paid packs.');
+    }
+    for (const [index, pack] of rules.paidPacks.entries()) {
+      if (!isObject(pack) || typeof pack.label !== 'string' || !pack.label.trim() ||
+          packFields.slice(1).some(([key]) => !Number.isSafeInteger(pack[key]) || pack[key] < (key === 'spins' ? 1 : 0))) {
+        throw new Error('Pack ' + (index + 1) + ' needs a name, a positive spin count, and nonnegative whole costs and bonuses.');
+      }
+    }
+  }
+
   function validateRewards(candidate) {
-    const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-    const isNumber = value => Number.isFinite(value) && value >= 0;
     if (!isObject(candidate) || !Array.isArray(candidate.branches) || !candidate.branches.length ||
         !isObject(candidate.ranks) || !isObject(candidate.symbols)) {
       throw new Error('Choose a Franky rewards.json with branches, ranks, and symbols.');
@@ -526,6 +617,7 @@
         candidate.notes.some(note => typeof note !== 'string'))) {
       throw new Error('Notes must be a list of text entries.');
     }
+    if (candidate.rules !== undefined) validateRules(candidate.rules);
 
     const used = new Set();
     for (const [index, branch] of candidate.branches.entries()) {
@@ -582,9 +674,12 @@
 
   function useData(next) {
     data = next;
+    data.rules ??= structuredClone(baseData.rules);
     symbols = data.symbols ?? {};
     symbolKeys = Object.keys(symbols);
     ranks = data.ranks ?? {};
+    renderRules();
+    if (!$('rules-editor').hidden) fillRulesEditor();
   }
 
   function resetEdits() {
@@ -674,6 +769,20 @@
     historyPage++;
     renderHistory();
   });
+  $('rules-edit-toggle').addEventListener('click', () => {
+    const show = $('rules-editor').hidden;
+    const toggle = $('rules-edit-toggle');
+    $('rules-editor').hidden = !show;
+    toggle.textContent = show ? 'Close editor' : 'Edit rules';
+    toggle.setAttribute('aria-expanded', String(show));
+    if (show) fillRulesEditor();
+  });
+  $('rules-add-pack').addEventListener('click', () => {
+    const row = packEditorRow({ label: '', spins: 1, walletPoints: 0, arkGems: 0, ankhCoins: 0 });
+    $('rules-pack-editor').append(row);
+    row.querySelector('input').focus();
+  });
+  $('rules-editor').addEventListener('submit', saveRules);
   $('edit-toggle').addEventListener('click', () => setEditing($('editor').hidden));
   $('data-upload').addEventListener('click', () => $('data-file').click());
   $('data-file').addEventListener('change', uploadRewards);
@@ -687,9 +796,13 @@
       if (!response.ok) throw new Error('HTTP ' + response.status);
       baseData = await response.json();
       if (!baseData.branches?.length) throw new Error('no branches in rewards.json');
+      validateRules(baseData.rules);
 
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (error) { saved = null; }
+      if (saved?.rules !== undefined) {
+        try { validateRules(saved.rules); } catch { delete saved.rules; }
+      }
       useData(saved?.branches?.length ? saved : structuredClone(baseData));
 
       renderOdds();
