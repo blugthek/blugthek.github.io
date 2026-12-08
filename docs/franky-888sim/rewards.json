@@ -1,0 +1,146 @@
+{
+  "event": "Franky 888",
+  "source": "[21 Dec - 5 Jan] Franky 888 Reuse Dec 2026.xlsx",
+  "notes": [
+    "Outcome weights are scaled to 100%. The default weights already add up to 100%.",
+    "branches[].items[].chance = weight inside the branch; normalised to the branch total, so it does not have to add up to 100.",
+    "Critical variants have their own weight, awarded quantity, and THB value. Set crit to 1, 2, or 5.",
+    "Event chances are percentages within their outcome. Any probability left over is a spin without a special event.",
+    "branches[].pattern: 'reels' = exact reels listed, 'pair' = 2 matching + 1 other, 'distinct' = 3 different.",
+    "ranks[].color drives the pill colour; symbols[].color drives the reel colour.",
+    "To add a reward: push an object into branches[].items with name, rank, amount, chance, thb, crit. To add a rank: add a key to ranks."
+  ],
+  "ranks": {
+    "legend": { "label": "Legend", "color": "#ffc857" },
+    "mystic": { "label": "Mystic", "color": "#d59cff" },
+    "epic": { "label": "Epic", "color": "#ff9f6e" },
+    "ankh": { "label": "Ankh Coin", "color": "#9ce0a8" },
+    "rare": { "label": "Rare", "color": "#7fd0ff" },
+    "common": { "label": "Common", "color": "#c3cbcd" }
+  },
+  "symbols": {
+    "F": { "name": "Franky", "glyph": "F", "color": "#e8b96a" },
+    "W": { "name": "Cleopatra", "glyph": "W", "color": "#8fd6d0" },
+    "M": { "name": "Mummy", "glyph": "M", "color": "#ddd0a2" },
+    "C": { "name": "Symbol C", "glyph": "C", "color": "#d3a4dd" }
+  },
+  "branches": [
+    {
+      "code": "#1",
+      "key": "legend",
+      "label": "สัญลักษณ์แฟร้งกี้",
+      "chance": 0.01,
+      "pattern": "reels",
+      "reels": ["F", "F", "F"],
+      "events": [
+        { "label": "Event: Banish the Mummy Lord", "chance": 25 },
+        { "label": "Event: The Chosen of the Pharaoh", "chance": 25 }
+      ],
+      "items": [
+        { "name": "Chaos Talisman +10", "rank": "legend", "amount": 1, "chance": 25, "thb": 10000, "crit": 1 },
+        { "name": "Carnelian +15", "rank": "legend", "amount": 1, "chance": 25, "thb": 10000, "crit": 1 },
+        { "name": "Chaos Ruby Effector +12", "rank": "legend", "amount": 1, "chance": 25, "thb": 10000, "crit": 1 },
+        { "name": "Chaos Sapphire Effector +12", "rank": "legend", "amount": 1, "chance": 25, "thb": 10000, "crit": 1 }
+      ]
+    },
+    {
+      "code": "#2",
+      "key": "mystic",
+      "label": "สัญลักษณ์ผู้หญิง",
+      "chance": 0.07,
+      "pattern": "reels",
+      "reels": ["W", "W", "W"],
+      "events": [
+        { "label": "Event: The Chosen of the Pharaoh", "chance": 25 },
+        { "label": "Event: C burns", "chance": 25 }
+      ],
+      "items": [
+        { "name": "Armor Option Scroll (Highest)-Sword Skill Amp.", "rank": "mystic", "amount": 1, "chance": 5, "thb": 5500, "crit": 1 },
+        { "name": "Armor Option Scroll (Highest)-Magic Skill Amp.", "rank": "mystic", "amount": 1, "chance": 5, "thb": 5500, "crit": 1 },
+        { "name": "Armor Option Scroll (High)-Sword Skill Amp.", "rank": "mystic", "amount": 1, "chance": 15, "thb": 1000, "crit": 1 },
+        { "name": "Armor Option Scroll (High)-Magic Skill Amp.", "rank": "mystic", "amount": 1, "chance": 15, "thb": 1000, "crit": 1 },
+        { "name": "Weapon Option Scroll (Highest)-Sword Skill Amp.", "rank": "mystic", "amount": 1, "chance": 30, "thb": 550, "crit": 1 },
+        { "name": "Weapon Option Scroll (Highest)-Magic Skill Amp.", "rank": "mystic", "amount": 1, "chance": 30, "thb": 550, "crit": 1 }
+      ]
+    },
+    {
+      "code": "#3",
+      "key": "epic",
+      "label": "สัญลักษณ์มัมมี่",
+      "chance": 5,
+      "pattern": "reels",
+      "reels": ["M", "M", "M"],
+      "events": [],
+      "items": [
+        { "name": "Sealed Soul Stone : Grade 7", "rank": "epic", "amount": 1, "chance": 15.36, "thb": 275, "crit": 1 },
+        { "name": "Sealed Soul Stone : Grade 7", "rank": "epic", "amount": 2, "chance": 0.48, "thb": 550, "crit": 2 },
+        { "name": "Sealed Soul Stone : Grade 7", "rank": "epic", "amount": 5, "chance": 0.16, "thb": 1375, "crit": 5 },
+        { "name": "Chaos Talisman", "rank": "epic", "amount": 1, "chance": 10, "thb": 300, "crit": 1 },
+        { "name": "Carnelian", "rank": "epic", "amount": 1, "chance": 10, "thb": 225, "crit": 1 },
+        { "name": "Chaos Ruby Effector", "rank": "epic", "amount": 1, "chance": 13, "thb": 120, "crit": 1 },
+        { "name": "Chaos Sapphire Effector", "rank": "epic", "amount": 1, "chance": 13, "thb": 180, "crit": 1 },
+        { "name": "Arcana of Chaos", "rank": "epic", "amount": 1, "chance": 13, "thb": 175, "crit": 1 },
+        { "name": "Minesta's Chaos Amber Charm", "rank": "epic", "amount": 1, "chance": 10, "thb": 150, "crit": 1 },
+        { "name": "Force Gem Package(x30,000)", "rank": "epic", "amount": 1, "chance": 14.4, "thb": 165, "crit": 1 },
+        { "name": "Force Gem Package(x30,000)", "rank": "epic", "amount": 2, "chance": 0.45, "thb": 330, "crit": 2 },
+        { "name": "Force Gem Package(x30,000)", "rank": "epic", "amount": 5, "chance": 0.15, "thb": 825, "crit": 5 }
+      ]
+    },
+    {
+      "code": "#4",
+      "key": "ankh",
+      "label": "สัญลักษณ์ตัว C",
+      "chance": 10,
+      "pattern": "reels",
+      "reels": ["C", "C", "C"],
+      "events": [],
+      "items": [
+        { "name": "Ankh Coin (AC)", "rank": "ankh", "amount": 10, "chance": 100, "thb": 50, "crit": 1 }
+      ]
+    },
+    {
+      "code": "#5",
+      "key": "rare",
+      "label": "2 สัญลักษณ์เหมือนและต่าง 1",
+      "chance": 37.46,
+      "pattern": "pair",
+      "events": [],
+      "items": [
+        { "name": "Force Gem Package(x15,000)", "rank": "rare", "amount": 1, "chance": 5.79, "thb": 82.5, "crit": 1 },
+        { "name": "Force Gem Package(x15,000)", "rank": "rare", "amount": 2, "chance": 0.18, "thb": 165, "crit": 2 },
+        { "name": "Force Gem Package(x15,000)", "rank": "rare", "amount": 5, "chance": 0.03, "thb": 412.5, "crit": 5 },
+        { "name": "Broken Devil's Horn", "rank": "rare", "amount": 2, "chance": 8.55, "thb": 16.5, "crit": 1 },
+        { "name": "Hidden Tomb Key", "rank": "rare", "amount": 2, "chance": 9, "thb": 16.5, "crit": 1 },
+        { "name": "Lamp that illuminates the soul", "rank": "rare", "amount": 2, "chance": 9, "thb": 16.5, "crit": 1 },
+        { "name": "Broken Circuit Chip", "rank": "rare", "amount": 2, "chance": 9, "thb": 16.5, "crit": 1 },
+        { "name": "Epaulet of Undead B3F", "rank": "rare", "amount": 3, "chance": 13, "thb": 9.9, "crit": 1 },
+        { "name": "Devil's Invitation", "rank": "rare", "amount": 1, "chance": 14, "thb": 3.3, "crit": 1 },
+        { "name": "Inner Orb x20", "rank": "rare", "amount": 1, "chance": 10, "thb": 6, "crit": 1 },
+        { "name": "Superior Odd Circle", "rank": "rare", "amount": 1, "chance": 6, "thb": 2.6, "crit": 1 },
+        { "name": "Extreme Core Lv.1 x3", "rank": "rare", "amount": 1, "chance": 15, "thb": 0.9, "crit": 1 }
+      ]
+    },
+    {
+      "code": "#6",
+      "key": "common",
+      "label": "3 สัญลักษณ์ต่างกัน",
+      "chance": 47.46,
+      "pattern": "distinct",
+      "events": [],
+      "items": [
+        { "name": "Force Gem Package(x8,000)", "rank": "common", "amount": 1, "chance": 8, "thb": 44, "crit": 1 },
+        { "name": "Force Gem Package(x5,000)", "rank": "common", "amount": 1, "chance": 10, "thb": 27.5, "crit": 1 },
+        { "name": "Protection of Veradrix x3", "rank": "common", "amount": 1, "chance": 11, "thb": 3, "crit": 1 },
+        { "name": "Frozen Clue (Awakened)", "rank": "common", "amount": 3, "chance": 9, "thb": 16.5, "crit": 1 },
+        { "name": "Defected Train Card (Awakened)", "rank": "common", "amount": 3, "chance": 9, "thb": 16.5, "crit": 1 },
+        { "name": "Ever-Heated Lava Stone (Awakened)", "rank": "common", "amount": 3, "chance": 9, "thb": 16.5, "crit": 1 },
+        { "name": "Explorer's Journal (Awakened)", "rank": "common", "amount": 3, "chance": 9, "thb": 16.5, "crit": 1 },
+        { "name": "New Frozen Clue", "rank": "common", "amount": 3, "chance": 7, "thb": 11.55, "crit": 1 },
+        { "name": "Explorer's Special Journal", "rank": "common", "amount": 3, "chance": 7, "thb": 11.55, "crit": 1 },
+        { "name": "Ever-heated Hot Lava Stone", "rank": "common", "amount": 3, "chance": 7, "thb": 11.55, "crit": 1 },
+        { "name": "Another Defected Train Card", "rank": "common", "amount": 3, "chance": 7, "thb": 11.55, "crit": 1 },
+        { "name": "Odd Circle x2", "rank": "common", "amount": 1, "chance": 7, "thb": 2, "crit": 1 }
+      ]
+    }
+  ]
+}

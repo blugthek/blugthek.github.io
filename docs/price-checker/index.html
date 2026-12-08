@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Price Checker | Cabal Mobile Tools</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./price-checker.css">
+  <script defer src="../modules/lazy-loader.js"></script>
+  <script defer src="./price-checker.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap topbar">
+      <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>Cabal Mobile Tools</a>
+      <nav class="top-links" aria-label="Tools">
+        <a href="../item-checker/index.html">Dashboard</a>
+        <a class="current-page" href="./index.html" aria-current="page">Price checker</a>
+        <a href="../franky-888sim/index.html">Franky 888</a>
+        <a href="../../downloads/">Downloads</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="dashboard-heading" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Market prices</p>
+        <h1 id="page-title">Price Checker</h1>
+        <p class="lead">Item prices in THB with force gem conversions, read from the editable price file.</p>
+      </div>
+      <dl class="metrics" aria-label="Price totals">
+        <div><dt>Items priced</dt><dd id="item-count">—</dd></div>
+        <div><dt>Price points</dt><dd id="point-count">—</dd></div>
+        <div><dt>Gem rate</dt><dd id="gem-rate-metric">—</dd></div>
+      </dl>
+    </section>
+    <nav class="section-nav" aria-label="Price tools">
+      <a href="#rates">Force gem rate</a>
+      <a href="#prices">Price table</a>
+      <a href="#ev">Reward EV</a>
+      <a href="#add-price">Add price</a>
+    </nav>
+
+    <section id="rates" class="tool-section panel">
+      <h2>Force gem rate</h2>
+      <p class="section-caption">Prices stored in gems convert to THB with the rate you set here. The median stays as a reference only.</p>
+      <form id="rate-form">
+        <div class="field-grid rate-fields">
+          <label>Median per gem (THB)<input id="median-rate" readonly></label>
+          <label>Direct shop per gem (THB)<input id="direct-rate" readonly></label>
+          <label>Your rate per gem (THB)<input id="gem-rate" type="number" min="0" step="0.0001" inputmode="decimal" required></label>
+        </div>
+        <div class="builder-actions">
+          <button class="primary" type="submit">Apply rate</button>
+          <button id="reset-rate" type="button">Reset to file value</button>
+          <span id="rate-status" class="hint" role="status"></span>
+        </div>
+        <p class="hint">Your rate is saved in this browser and applies to every conversion on this page.</p>
+        <p id="pack-note" class="hint"></p>
+      </form>
+    </section>
+
+    <section id="prices" class="tool-section panel">
+      <h2>Price table</h2>
+      <p class="section-caption">Only items with a price in prices.json are listed.</p>
+      <label for="price-search">Item name or base ID</label>
+      <div class="search-bar">
+        <input id="price-search" type="search" placeholder="e.g. Palladium Orb or 33555312" disabled autocomplete="off">
+        <button id="clear-price-search" type="button" disabled>Clear</button>
+      </div>
+      <p id="price-status" role="status">Loading prices…</p>
+      <div id="price-table-wrap" class="table-wrap price-table-wrap" hidden>
+        <table class="price-table">
+          <thead><tr><th scope="col">Item</th><th scope="col">Base ID</th><th scope="col">Force gem amount</th><th scope="col">Direct price (THB)</th><th scope="col">Median price (THB)</th><th scope="col">Your price (THB)</th><th scope="col">Lowest (THB)</th></tr></thead>
+          <tbody id="price-rows"></tbody>
+        </table>
+      </div>
+      <noscript><p>Enable JavaScript to use the price checker.</p></noscript>
+    </section>
+
+    <section id="ev" class="tool-section panel">
+      <h2>Reward table EV</h2>
+      <p class="section-caption">Paste the reward table from the Item dashboard, Excel or Sheets to value every row with the prices above.</p>
+      <form id="ev-form">
+        <label for="ev-paste">Paste reward rows</label>
+        <textarea id="ev-paste" rows="5" spellcheck="false" placeholder="ItemKind&#9;ItemIndex&#9;ItemOption&#9;DurationIndex&#9;Stackable&#9;Itemmove&#9;Item Name&#9;Amount&#9;Period"></textarea>
+        <div class="builder-actions">
+          <button class="primary" type="submit">Calculate EV</button>
+          <button id="ev-clear" type="button">Clear</button>
+          <label class="ev-basis-field">Price basis<select id="ev-basis">
+            <option value="low">Lowest price per item</option>
+            <option value="high">Highest price per item</option>
+          </select></label>
+        </div>
+        <p id="ev-error" class="result has-error" role="status" hidden></p>
+      </form>
+      <div id="ev-result" hidden>
+        <div class="ev-metrics">
+          <div><span>Total EV</span><strong id="ev-total">—</strong></div>
+          <div><span>Rows</span><strong id="ev-row-count">—</strong></div>
+          <div><span>Priced</span><strong id="ev-priced">—</strong></div>
+          <div><span>Unpriced</span><strong id="ev-unpriced">—</strong></div>
+        </div>
+        <div class="table-wrap">
+          <table class="ev-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col">Base ID</th><th scope="col">Amount</th><th scope="col">Unit (THB)</th><th scope="col">EV (THB)</th><th scope="col">Status</th></tr></thead>
+            <tbody id="ev-rows-body"></tbody>
+          </table>
+        </div>
+        <div class="builder-actions">
+          <button id="ev-copy" type="button">Copy EV as CSV</button>
+          <span id="ev-copy-status" class="hint" role="status"></span>
+        </div>
+        <textarea id="ev-csv-fallback" rows="6" spellcheck="false" readonly hidden aria-label="EV CSV text"></textarea>
+      </div>
+    </section>
+
+    <section id="add-price" class="tool-section panel">
+      <h2>Add a price</h2>
+      <p class="section-caption">Prices added here are kept in this browser. Download prices.json to make them permanent.</p>
+      <form id="add-price-form">
+        <div class="field-grid">
+          <label>Base Item ID<input id="add-item-id" placeholder="e.g. 33555312" autocomplete="off" required></label>
+          <label>Item<input id="add-item-name" readonly placeholder="Filled from the item index"></label>
+          <label>Price type<select id="add-type">
+            <option value="thb">THB</option>
+            <option value="gems">Force gems</option>
+          </select></label>
+          <label>Amount<input id="add-value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" required></label>
+          <label>Note<input id="add-note" placeholder="Optional, e.g. Auction median" autocomplete="off"></label>
+        </div>
+        <div class="builder-actions">
+          <button class="primary" type="submit">Add price</button>
+          <button id="export-json" type="button">Download prices.json</button>
+          <button id="copy-json" type="button">Copy JSON</button>
+          <button id="clear-local" type="button">Clear local prices</button>
+        </div>
+        <p id="add-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <footer class="wrap site-footer"><a href="../../index.html">Cabal Mobile Tools</a></footer>
+</body>
+</html>

@@ -1,0 +1,573 @@
+(() => {
+  'use strict';
+
+  // rewards.json is the default data. Visitors can edit it on the page; their
+  // edits are kept in localStorage and can be exported back to rewards.json.
+
+  const $ = (id) => document.getElementById(id);
+  const number = new Intl.NumberFormat('en-US');
+  const money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const STORAGE_KEY = 'franky888.data';
+  const RECENT_SHOWN = 25;
+  const spinButtons = ['spin', 'spin-10', 'spin-100'];
+
+  let baseData = null;
+  let data = null;
+  let symbols = {};
+  let symbolKeys = [];
+  let ranks = {};
+  let busy = false;
+  let spins = 0;
+  let totalValue = 0;
+  let best = null;
+  let counts = {};
+  let history = [];
+
+  function element(tag, text) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function rankLabel(key) {
+    return ranks[key]?.label ?? key;
+  }
+
+  function rankPill(key) {
+    const pill = element('span', rankLabel(key));
+    pill.className = 'rank-pill';
+    if (ranks[key]?.color) pill.style.color = ranks[key].color;
+    return pill;
+  }
+
+  function trimNumber(value) {
+    return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)));
+  }
+
+  function positiveWeight(value) {
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  const branchWeight = branch => positiveWeight(branch.chance);
+  const itemWeight = item => positiveWeight(item.chance ?? 1);
+
+  function pick(list, weightOf) {
+    const total = list.reduce((sum, entry) => sum + weightOf(entry), 0);
+    let roll = Math.random() * total;
+    for (const entry of list) {
+      roll -= weightOf(entry);
+      if (roll < 0) return entry;
+    }
+    return list.findLast(entry => weightOf(entry) > 0);
+  }
+
+  function branchTotal(branch) {
+    return branch.items.reduce((sum, item) => sum + itemWeight(item), 0);
+  }
+
+  function branchEv(branch) {
+    const total = branchTotal(branch);
+    if (!total) return 0;
+    return branch.items.reduce((sum, item) => sum + (itemWeight(item) / total) * (item.thb ?? 0), 0);
+  }
+
+  function branchWeightTotal() {
+    return data.branches.reduce((sum, branch) => sum + branchWeight(branch), 0);
+  }
+
+  function expectedValue(total = branchWeightTotal()) {
+    if (!total) return 0;
+    return data.branches.reduce((sum, branch) => sum + (branchWeight(branch) / total) * branchEv(branch), 0);
+  }
+
+  function reelsFor(branch) {
+    const pattern = branch.pattern ?? 'reels';
+    if (pattern === 'pair') {
+      const same = symbolKeys[Math.floor(Math.random() * symbolKeys.length)];
+      const alternatives = symbolKeys.filter(key => key !== same);
+      const other = alternatives[Math.floor(Math.random() * alternatives.length)];
+      const odd = Math.floor(Math.random() * 3);
+      return [0, 1, 2].map(index => (index === odd ? other : same));
+    }
+    if (pattern === 'distinct') {
+      const pool = [...symbolKeys];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, 3);
+    }
+    return branch.reels ?? [];
+  }
+
+  function eventFor(branch) {
+    if (!branch.events?.length) return '';
+    let roll = Math.random() * 100;
+    for (const event of branch.events) {
+      roll -= positiveWeight(event.chance ?? 1);
+      if (roll < 0) return event.label;
+    }
+    return '';
+  }
+
+  function spinOnce() {
+    const branch = pick(data.branches, branchWeight);
+    const item = pick(branch.items, itemWeight);
+    const result = {
+      branch,
+      item,
+      reels: reelsFor(branch),
+      event: eventFor(branch),
+      value: item.thb ?? 0,
+      crit: item.crit ?? 1,
+    };
+    spins++;
+    counts[branch.key] = (counts[branch.key] ?? 0) + 1;
+    totalValue += result.value;
+    if (!best || result.value > best.value) best = result;
+    history.unshift(result);
+    if (history.length > RECENT_SHOWN) history.length = RECENT_SHOWN;
+    return result;
+  }
+
+  function renderReels(reels, spinning) {
+    const holder = $('reels');
+    holder.classList.toggle('spinning', Boolean(spinning));
+    [...holder.children].forEach((node, index) => {
+      const key = reels[index];
+      const symbol = key ? symbols[key] : null;
+      node.className = 'reel' + (symbol ? ' tone-symbol' : '');
+      node.style.borderColor = symbol?.color ?? '';
+      node.replaceChildren(
+        element('span', symbol ? symbol.glyph : '?'),
+        element('small', symbol ? symbol.name : '—'),
+      );
+      node.firstChild.className = 'glyph';
+      node.firstChild.style.color = symbol?.color ?? '';
+    });
+  }
+
+  function itemLabel(item) {
+    return item.name
+      + (item.amount > 1 ? ' ×' + item.amount : '')
+      + ((item.crit ?? 1) > 1 ? ' (crit ×' + item.crit + ')' : '');
+  }
+
+  function renderOutcome(result) {
+    $('outcome').hidden = false;
+    const pill = rankPill(result.item.rank ?? result.branch.key);
+    pill.id = 'outcome-rank';
+    const old = $('outcome-rank');
+    if (old) old.replaceWith(pill);
+    $('outcome-item').textContent = result.item.name;
+    const crit = $('outcome-crit');
+    crit.hidden = !(result.crit > 1);
+    if (result.crit > 1) crit.textContent = 'CRIT ×' + result.crit;
+    $('outcome-meta').textContent = rankLabel(result.branch.key)
+      + (result.item.amount > 1 ? ' ×' + result.item.amount : '')
+      + (result.value ? ' · ' + money.format(result.value) + ' THB value' : '')
+      + ' · ' + trimNumber((itemWeight(result.item) / branchTotal(result.branch)) * 100) + '% in this branch';
+    const event = $('outcome-event');
+    event.hidden = !result.event;
+    event.textContent = result.event;
+  }
+
+  function renderStats() {
+    $('stat-spins').textContent = number.format(spins);
+    $('stat-value').textContent = money.format(totalValue);
+    $('stat-ev').textContent = spins ? money.format(totalValue / spins) : '—';
+
+    $('rank-counts').replaceChildren(...data.branches.map(branch => {
+      const count = counts[branch.key] ?? 0;
+      const row = element('li');
+      const share = spins ? ((count / spins) * 100).toFixed(1) + '%' : '—';
+      row.append(rankPill(branch.key), element('span', number.format(count) + ' · ' + share));
+      return row;
+    }));
+  }
+
+  function renderHistory() {
+    const list = $('history');
+    if (!history.length) {
+      list.replaceChildren(element('li', 'No spins yet.'));
+      list.firstChild.className = 'hint';
+      return;
+    }
+    list.replaceChildren(...history.map(result => {
+      const row = element('li');
+      const value = element('span', result.value ? money.format(result.value) : '—');
+      value.className = 'history-value';
+      row.append(rankPill(result.item.rank ?? result.branch.key), element('span', itemLabel(result.item)), value);
+      return row;
+    }));
+  }
+
+  function renderOdds() {
+    const total = branchWeightTotal();
+    $('odds-rows').replaceChildren(...data.branches.map(branch => {
+      const row = element('tr');
+      const outcome = element('td');
+      outcome.append(rankPill(branch.key));
+      const pattern = branch.pattern ?? 'reels';
+      const symbolText = pattern === 'pair' ? '2 matching + 1 other'
+        : pattern === 'distinct' ? '3 different'
+          : (branch.reels ?? []).map(key => symbols[key]?.glyph ?? key).join(' · ');
+      const crits = branch.items.filter(item => (item.crit ?? 1) > 1);
+      row.append(
+        outcome,
+        element('td', symbolText),
+        element('td', trimNumber(total ? (branchWeight(branch) / total) * 100 : 0) + '%'),
+        element('td', number.format(branch.items.length) + (branch.items.length === 1 ? ' reward' : ' rewards')
+          + (crits.length ? ' · ' + crits.length + ' crit' : '')),
+        element('td', money.format(branchEv(branch)) + ' THB avg'),
+        element('td', money.format(branch.items.reduce((max, item) => Math.max(max, item.thb ?? 0), 0)) + ' THB'),
+      );
+      return row;
+    }));
+    const issue = updateSpinControls();
+    $('odds-caption').textContent = issue ? '' : 'Estimated reward value per spin is '
+      + money.format(expectedValue(total)) + ' THB.';
+  }
+
+  function renderNotes() {
+    const notes = data.notes ?? [];
+    const box = $('data-notes');
+    if (!notes.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.replaceChildren(...notes.map(note => element('li', note)));
+  }
+
+  // ---------- editor ----------
+
+  function saveEdits() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      $('data-status').textContent = 'Saved in this browser. Download the JSON to publish these edits.';
+    } catch (error) {
+      $('data-status').textContent = 'Could not save in this browser (' + error.message + '). Use Download JSON.';
+    }
+  }
+
+  function input(type, value, step) {
+    const node = document.createElement('input');
+    node.type = type;
+    if (value !== undefined) node.value = value;
+    if (step !== undefined) node.step = step;
+    return node;
+  }
+
+  function editNumber(obj, key, step) {
+    const node = input('number', obj[key] ?? 0, step ?? 1);
+    node.min = '0';
+    node.addEventListener('input', () => {
+      const value = node.valueAsNumber;
+      if (!Number.isFinite(value) || value < 0) return;
+      obj[key] = value;
+      saveEdits();
+      renderOdds();
+    });
+    node.addEventListener('change', () => { node.value = obj[key] ?? 0; });
+    return node;
+  }
+
+  function editText(obj, key) {
+    const node = input('text', obj[key] ?? '');
+    node.addEventListener('input', () => {
+      obj[key] = node.value;
+      saveEdits();
+      renderOdds();
+      renderHistory();
+    });
+    return node;
+  }
+
+  function rankSelect(obj) {
+    const select = document.createElement('select');
+    for (const key of Object.keys(data.ranks)) {
+      const option = element('option', data.ranks[key].label ?? key);
+      option.value = key;
+      select.append(option);
+    }
+    select.value = obj.rank ?? Object.keys(data.ranks)[0];
+    select.addEventListener('change', () => {
+      obj.rank = select.value;
+      saveEdits();
+      renderOdds();
+      renderHistory();
+    });
+    return select;
+  }
+
+  function rankEditor() {
+    const block = element('div');
+    block.className = 'edit-block';
+    block.append(element('h3', 'Rarity labels & colours'));
+    const wrap = element('div');
+    wrap.className = 'table-wrap';
+    const table = element('table');
+    table.className = 'edit-table';
+    const head = element('tr');
+    head.append(element('th', 'Key'), element('th', 'Label'), element('th', 'Colour'), element('th', 'Pill'));
+    const thead = element('thead');
+    thead.append(head);
+    const tbody = element('tbody');
+    for (const [key, rank] of Object.entries(data.ranks)) {
+      const row = element('tr');
+      const labelCell = element('td');
+      labelCell.append(editText(rank, 'label'));
+      const pillCell = element('td');
+      pillCell.append(rankPill(key));
+      const color = input('color', rank.color ?? '#ffffff');
+      color.addEventListener('input', () => {
+        rank.color = color.value;
+        pillCell.firstChild.style.color = color.value;
+        saveEdits();
+        renderOdds();
+        renderStats();
+        renderHistory();
+      });
+      const colorCell = element('td');
+      colorCell.append(color);
+      row.append(element('td', key), labelCell, colorCell, pillCell);
+      tbody.append(row);
+    }
+    table.append(thead, tbody);
+    wrap.append(table);
+    block.append(wrap);
+    return block;
+  }
+
+  function branchEditor(branch) {
+    const block = element('div');
+    block.className = 'edit-block';
+    block.append(element('h3', (branch.code ? branch.code + ' ' : '') + branch.key
+      + ' · ' + branch.items.length + ' rewards'));
+
+    const chanceRow = element('p');
+    chanceRow.className = 'edit-branch-row';
+    const chanceInput = editNumber(branch, 'chance', 0.01);
+    const chanceLabel = element('label', 'Outcome weight ');
+    chanceLabel.append(chanceInput);
+    chanceRow.append(chanceLabel);
+    block.append(chanceRow);
+
+    const wrap = element('div');
+    wrap.className = 'table-wrap';
+    const table = element('table');
+    table.className = 'edit-table';
+    const head = element('tr');
+    for (const label of ['Item', 'Rank', 'Awarded amount', 'Reward weight', 'THB', 'Crit', '']) head.append(element('th', label));
+    const thead = element('thead');
+    thead.append(head);
+    const tbody = element('tbody');
+
+    branch.items.forEach((item, itemIndex) => {
+      const row = element('tr');
+      const nameCell = element('td');
+      nameCell.append(editText(item, 'name'));
+      const rankCell = element('td');
+      rankCell.append(rankSelect(item));
+      row.append(nameCell, rankCell);
+      for (const [key, step] of [['amount', 1], ['chance', 0.01], ['thb', 0.01], ['crit', 1]]) {
+        const cell = element('td');
+        cell.append(editNumber(item, key, step));
+        row.append(cell);
+      }
+      const remove = element('button', 'Delete');
+      remove.type = 'button';
+      remove.className = 'edit-remove';
+      remove.addEventListener('click', () => {
+        branch.items.splice(itemIndex, 1);
+        saveEdits();
+        renderEditor();
+        renderOdds();
+      });
+      const removeCell = element('td');
+      removeCell.append(remove);
+      row.append(removeCell);
+      tbody.append(row);
+    });
+
+    table.append(thead, tbody);
+    wrap.append(table);
+    block.append(wrap);
+
+    const add = element('button', 'Add reward');
+    add.type = 'button';
+    add.addEventListener('click', () => {
+      branch.items.push({
+        name: 'New reward',
+        rank: branch.items[0]?.rank ?? Object.keys(data.ranks)[0],
+        amount: 1,
+        chance: 1,
+        thb: 0,
+        crit: 1,
+      });
+      saveEdits();
+      renderEditor();
+      renderOdds();
+    });
+    block.append(add);
+    return block;
+  }
+
+  function renderEditor() {
+    const box = $('editor');
+    if (!box || box.hidden) return;
+    box.replaceChildren(rankEditor(), ...data.branches.map(branchEditor));
+  }
+
+  function setEditing(state) {
+    $('editor').hidden = !state;
+    $('edit-toggle').textContent = state ? 'Done editing' : 'Edit data';
+    $('edit-toggle').setAttribute('aria-expanded', String(state));
+    if (state) {
+      renderEditor();
+    }
+  }
+
+  function download() {
+    const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'rewards.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    $('data-status').textContent = 'Downloaded rewards.json — put it next to index.html to publish these numbers.';
+  }
+
+  async function copyJson() {
+    const text = JSON.stringify(data, null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      $('data-status').textContent = 'Copied the JSON to your clipboard.';
+    } catch (error) {
+      document.querySelectorAll('.copy-fallback').forEach(node => node.remove());
+      $('data-status').textContent = 'Clipboard is blocked by the browser — the JSON below is selected, press Ctrl+C to copy.';
+      const box = element('textarea');
+      box.className = 'copy-fallback';
+      box.value = text;
+      box.rows = 8;
+      $('data-status').after(box);
+      box.focus();
+      box.select();
+    }
+  }
+
+  function resetEdits() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (error) { /* ignore */ }
+    data = JSON.parse(JSON.stringify(baseData));
+    symbols = data.symbols ?? {};
+    symbolKeys = Object.keys(symbols);
+    ranks = data.ranks ?? {};
+    $('data-status').textContent = 'Back to the default sheet data.';
+    renderOdds();
+    renderNotes();
+    resetSession();
+    renderEditor();
+  }
+
+  // ---------- actions ----------
+
+  function updateSpinControls() {
+    let issue = '';
+    const total = branchWeightTotal();
+    if (!Number.isFinite(total) || !total) issue = 'Give at least one outcome a positive weight.';
+    else {
+      const invalid = data.branches.find(branch => {
+        const rewardWeight = branchTotal(branch);
+        return branchWeight(branch) > 0 && (!rewardWeight || !Number.isFinite(rewardWeight));
+      });
+      if (invalid) issue = 'Give ' + rankLabel(invalid.key) + ' at least one reward with a positive weight.';
+    }
+    for (const id of spinButtons) $(id).disabled = busy || Boolean(issue);
+    $('reset').disabled = $('data-reset').disabled = busy;
+    $('odds-warning').textContent = issue;
+    $('odds-warning').hidden = !issue;
+    return issue;
+  }
+
+  function spin(times) {
+    if ($('spin').disabled) return;
+    busy = true;
+    updateSpinControls();
+    let result;
+    for (let i = 0; i < times; i++) result = spinOnce();
+    const animate = times === 1;
+    $('slot-status').textContent = times === 1 ? 'Spinning…' : 'Running ' + times + ' spins…';
+
+    const run = () => {
+      renderReels(result.reels, false);
+      renderOutcome(result);
+      renderStats();
+      renderHistory();
+      $('slot-status').textContent = times === 1
+        ? 'One spin played.'
+        : times + ' spins played · ' + money.format(totalValue) + ' THB in total · best '
+          + (best ? best.item.name : '—');
+      busy = false;
+      updateSpinControls();
+    };
+
+    if (animate) {
+      renderReels(['?', '?', '?'], true);
+      $('outcome').hidden = true;
+      setTimeout(run, 450);
+    } else {
+      run();
+    }
+  }
+
+  $('spin').addEventListener('click', () => spin(1));
+  $('spin-10').addEventListener('click', () => spin(10));
+  $('spin-100').addEventListener('click', () => spin(100));
+  function resetSession() {
+    spins = 0;
+    totalValue = 0;
+    best = null;
+    counts = {};
+    history = [];
+    $('outcome').hidden = true;
+    $('slot-status').textContent = 'Session reset. Spin when you are ready.';
+    renderReels(['?', '?', '?'], false);
+    renderStats();
+    renderHistory();
+  }
+  $('reset').addEventListener('click', resetSession);
+  $('edit-toggle').addEventListener('click', () => setEditing($('editor').hidden));
+  $('data-download').addEventListener('click', download);
+  $('data-copy').addEventListener('click', copyJson);
+  $('data-reset').addEventListener('click', resetEdits);
+
+  async function start() {
+    try {
+      const response = await fetch('./rewards.json', { cache: 'no-cache' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      baseData = await response.json();
+      if (!baseData.branches?.length) throw new Error('no branches in rewards.json');
+
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (error) { saved = null; }
+      data = saved?.branches?.length ? saved : JSON.parse(JSON.stringify(baseData));
+
+      symbols = data.symbols ?? {};
+      symbolKeys = Object.keys(symbols);
+      ranks = data.ranks ?? {};
+
+      renderOdds();
+      renderNotes();
+      renderStats();
+      renderHistory();
+      renderReels(['?', '?', '?'], false);
+      for (const id of ['edit-toggle', 'data-download', 'data-copy']) $(id).disabled = false;
+      $('data-status').textContent = saved?.branches?.length
+        ? 'Loaded your saved edits from this browser. Reset to defaults restores the sheet.'
+        : 'Showing the default data from rewards.json.';
+      $('slot-status').textContent = 'Choose how many practice spins to run.';
+    } catch (error) {
+      $('slot-status').textContent = 'Could not load rewards.json (' + error.message + '). Serve the site over HTTP and reload.';
+    }
+  }
+
+  start();
+})();

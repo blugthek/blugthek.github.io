@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Franky 888 Simulator | Cabal Mobile Tools</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./sim.css">
+  <script defer src="./sim.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap topbar">
+      <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>Cabal Mobile Tools</a>
+      <nav class="top-links" aria-label="Tools">
+        <a href="../item-checker/index.html">Dashboard</a>
+        <a href="../price-checker/index.html">Price checker</a>
+        <a class="current-page" href="./index.html" aria-current="page">Franky 888</a>
+        <a href="../../downloads/">Downloads</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="dashboard-heading" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">21 Dec 2026 – 5 Jan 2027</p>
+        <h1 id="page-title">Franky 888</h1>
+        <p class="lead">Try the Franky 888 reward odds with free practice spins.</p>
+      </div>
+      <dl class="metrics" aria-label="Session totals">
+        <div><dt>Spins</dt><dd id="stat-spins">0</dd></div>
+        <div><dt>Total value</dt><dd id="stat-value">0</dd></div>
+        <div><dt>Value / spin</dt><dd id="stat-ev">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="tool-section panel slot-panel" aria-label="Slot machine">
+      <div class="reels" id="reels" aria-live="polite">
+        <div class="reel" data-reel="0"><span class="glyph">?</span><small>—</small></div>
+        <div class="reel" data-reel="1"><span class="glyph">?</span><small>—</small></div>
+        <div class="reel" data-reel="2"><span class="glyph">?</span><small>—</small></div>
+      </div>
+      <div class="slot-actions">
+        <button id="spin" class="primary" type="button" disabled>Spin</button>
+        <button id="spin-10" type="button" disabled>Spin ×10</button>
+        <button id="spin-100" type="button" disabled>Spin ×100</button>
+        <button id="reset" type="button" disabled>Reset session</button>
+      </div>
+      <p id="slot-status" class="hint" role="status">Loading the reward table…</p>
+      <div id="outcome" class="outcome" hidden>
+        <div class="outcome-head">
+          <span id="outcome-rank" class="rank-pill">—</span>
+          <strong id="outcome-item">—</strong>
+          <span id="outcome-crit" class="crit-pill" hidden>CRIT</span>
+        </div>
+        <p id="outcome-meta" class="hint"></p>
+        <p id="outcome-event" class="event-line" hidden></p>
+      </div>
+    </section>
+
+    <details class="tool-section panel game-rules">
+      <summary>Game Rules</summary>
+      <h3>How a spin works</h3>
+      <ul>
+        <li>Three Franky symbols award a Legend reward. Three Cleopatras award Mystic, three Mummies award Epic, and three C symbols award 10 Ankh Coins.</li>
+        <li>Two matching symbols award a Rare reward. Three different symbols award Common. The Odds table shows the current chance of each outcome.</li>
+        <li>Each spin is independent. Eligible rewards can roll a ×2 or ×5 critical variant. The configured reward quantity and THB value include the multiplier.</li>
+        <li>On a Legend or Mystic outcome, a special event animation appears half the time under the default rules. It reveals the reward already rolled.</li>
+      </ul>
+      <h3>In the live event</h3>
+      <ul>
+        <li>Accounts need at least one character. The daily free spin resets at midnight and expires if unused. Paid spins use Wallet Points, with single spins and 5, 10+3, 50+15, or 100+30 spin packs.</li>
+        <li>Ankh Coins can be exchanged in the Pharaoh’s Treasure Shop and expire when the event ends. Spin milestones unlock at 10, 30, 50, 80, 100, 150, 200, 300, 500, and 1,000 spins.</li>
+        <li>Practice spins use the editable reward table and track results for the current session. Wallet Points, free-spin limits, shop exchanges, and milestone claims apply in the live event.</li>
+      </ul>
+    </details>
+
+    <section class="tool-section">
+      <h2>Odds</h2>
+      <p id="odds-caption" class="section-caption"></p>
+      <p id="odds-warning" class="result has-error" role="status" hidden></p>
+      <div class="panel table-wrap">
+        <table class="odds-table">
+          <thead><tr><th scope="col">Outcome</th><th scope="col">Symbols</th><th scope="col">Chance</th><th scope="col">Prizes</th><th scope="col">Avg value</th><th scope="col">Top prize</th></tr></thead>
+          <tbody id="odds-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tool-section">
+      <h2>Session</h2>
+      <div class="session-grid">
+        <div class="panel">
+          <h3>Ranks hit</h3>
+          <ul id="rank-counts" class="rank-counts"></ul>
+        </div>
+        <div class="panel">
+          <h3>Recent spins</h3>
+          <ol id="history" class="history"><li class="hint">No spins yet.</li></ol>
+        </div>
+      </div>
+    </section>
+    <section class="tool-section" aria-labelledby="data-title">
+      <h2 id="data-title">Editing the data</h2>
+      <p class="section-caption">Rewards, rarity, critical variants, and outcome weights come from <code>rewards.json</code>.</p>
+      <div class="panel data-panel">
+        <div class="edit-bar">
+          <button id="edit-toggle" class="primary" type="button" aria-expanded="false" aria-controls="editor" disabled>Edit data</button>
+          <button id="data-download" type="button" disabled>Download rewards.json</button>
+          <button id="data-copy" type="button" disabled>Copy JSON</button>
+          <button id="data-reset" type="button" disabled>Reset to defaults</button>
+        </div>
+        <p id="data-status" class="hint" role="status"></p>
+        <div id="editor" class="editor" hidden></div>
+        <ul id="data-notes" class="data-notes"></ul>
+        <p class="hint">Set an item's rarity with its <b>Rank</b> dropdown; a row with <b>Crit</b> 2 or 5 is the crit variant and its own <b>Chance</b> decides how often it rolls. Edits are kept in this browser — download the JSON to publish them from the repo.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap site-footer"><a href="../../index.html">Cabal Mobile Tools</a></footer>
+</body>
+</html>

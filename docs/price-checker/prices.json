@@ -1,0 +1,32 @@
+{
+  "updated": "2026-12-08",
+  "currency": "THB",
+  "forceGem": {
+    "median": 0.0061,
+    "rate": 0.0044,
+    "packs": [
+      { "label": "Daily Force Gem(30 Days) · 1,000/day", "thb": 199, "gems": 30000 },
+      { "label": "Daily Force Gem(30 Days) · 2,100/day", "thb": 399, "gems": 63000 }
+    ]
+  },
+  "items": {
+    "2": [
+      { "thb": 35 },
+      { "gems": 5200, "note": "Force shop" }
+    ],
+    "3": [{ "thb": 5 }],
+    "12": [{ "thb": 25 }],
+    "15": [{ "thb": 8 }],
+    "582": [{ "thb": 2 }],
+    "583": [{ "thb": 9 }],
+    "916": [{ "thb": 45 }, { "gems": 7000 }],
+    "917": [{ "thb": 120 }, { "gems": 18000 }],
+    "3103": [{ "gems": 26, "note": "200 for 5,200 gems" }],
+    "3104": [{ "gems": 26, "note": "200 for 5,200 gems" }],
+    "33555312": [
+      { "thb": 1250, "note": "Auction median" },
+      { "thb": 1150, "note": "Quick sale" },
+      { "gems": 210000, "note": "Force shop" }
+    ]
+  }
+}
