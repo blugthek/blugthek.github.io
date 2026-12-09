@@ -213,11 +213,7 @@
   function priceCell(text, note) {
     const cell = element('td', text);
     cell.className = 'price-num';
-    if (note) {
-      const tag = element('span', note);
-      tag.className = 'price-note';
-      cell.append(tag);
-    }
+    if (note) cell.title = note;
     return cell;
   }
 

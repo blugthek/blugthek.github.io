@@ -14,7 +14,6 @@
 .price-table tbody tr:last-child td { border-bottom: 0; }
 .price-unknown { color: var(--muted); font-style: italic; }
 .price-table td.price-num { font-family: Consolas, monospace; white-space: nowrap; }
-.price-note { display: block; margin-top: .15rem; color: var(--muted); font: 400 .74rem/1.3 "Segoe UI", system-ui, sans-serif; white-space: normal; }
 .price-remove { display: block; margin-top: .3rem; min-height: 26px; padding: .1rem .45rem; font-size: .74rem; font-weight: 600; }
 .price-estimate { color: var(--error); }
 #add-status { color: var(--muted); font-size: .88rem; }
