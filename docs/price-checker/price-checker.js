@@ -99,9 +99,15 @@
       if (item.index === null || item.amount === null) {
         return { ...item, unit: null, value: null, status: 'Needs an ItemIndex and Amount' };
       }
-      const entries = pricesById.get(String(item.index));
-      const prices = entries ? entries.map(thbValue) : [];
-      if (!prices.length) return { ...item, unit: null, value: null, status: 'No price in prices.json' };
+      const entries = pricesById.get(String(item.index)) ?? [];
+      const exact = item.option === null ? [] : entries.filter(entry => entry.itemOption === item.option);
+      const prices = (exact.length ? exact : entries.filter(entry => entry.itemOption == null)).map(thbValue);
+      if (!prices.length) {
+        const status = entries.length
+          ? item.option === null ? 'Enter ItemOption for this item' : 'No price for ItemOption ' + item.option
+          : 'No price in prices.json';
+        return { ...item, unit: null, value: null, status };
+      }
       const unit = evBasis === 'high' ? Math.max(...prices) : Math.min(...prices);
       return {
         ...item,
@@ -129,6 +135,7 @@
         element('td', position + 1),
         element('td', row.name || 'Unknown item'),
         idCell,
+        element('td', row.option ?? '—'),
         element('td', row.amount === null ? '—' : number.format(Number(row.amount))),
         element('td', row.unit === null ? '—' : formatThb(row.unit)),
         element('td', row.value === null ? '—' : formatThb(row.value)),
@@ -145,11 +152,12 @@
   }
 
   function evCsv() {
-    const lines = [['Row', 'ItemIndex', 'Item Name', 'Amount', 'Unit Price (THB)', 'EV (THB)', 'Status'].join(',')];
+    const lines = [['Row', 'ItemIndex', 'ItemOption', 'Item Name', 'Amount', 'Unit Price (THB)', 'EV (THB)', 'Status'].join(',')];
     evRows.forEach((row, position) => {
       lines.push([
         position + 1,
         row.index === null ? '' : String(row.index),
+        row.option ?? '',
         row.name,
         row.amount === null ? '' : String(row.amount),
         row.unit === null ? '' : csvNumber(row.unit),
@@ -158,7 +166,7 @@
       ].map(csvCell).join(','));
     });
     lines.push([
-      'Total', '', '', evRows.length + ' rows', '', csvNumber(evTotal),
+      'Total', '', '', '', evRows.length + ' rows', '', csvNumber(evTotal),
       evPriced + ' priced · ' + evUnpriced + ' unpriced',
     ].map(csvCell).join(','));
     return lines.join('\r\n');
@@ -168,10 +176,13 @@
     if (!raw || typeof raw !== 'object') return [];
     const entries = [];
     const note = typeof raw.note === 'string' ? raw.note : '';
+    const option = parseUnsigned(raw.itemOption);
+    if (raw.itemOption != null && option === null) return [];
+    const itemOption = option === null ? null : String(option);
     for (const [key, type] of [['thb', 'thb'], ['gems', 'gems']]) {
       if (raw[key] === undefined || raw[key] === null || raw[key] === '') continue;
       const value = Number(raw[key]);
-      if (Number.isFinite(value) && value >= 0) entries.push({ type, value, note, local });
+      if (Number.isFinite(value) && value >= 0) entries.push({ type, value, note, local, itemOption });
     }
     return entries;
   }
@@ -212,9 +223,11 @@
   }
 
   function renderRow(row) {
-    const lowest = Math.min(...row.entries.map(thbValue));
-    return row.entries.map((entry, position) => {
+    const grouped = Map.groupBy(row.entries, entry => entry.itemOption ?? null);
+    return [...grouped.values()].flat().map((entry, position) => {
       const tr = element('tr');
+      const group = grouped.get(entry.itemOption ?? null);
+      const firstOfOption = entry === group[0];
 
       if (position === 0) {
         const nameCell = element('td', row.names.length ? row.names.join(' · ') : 'Unknown item ID');
@@ -224,6 +237,12 @@
         idCell.className = 'item-id';
         idCell.rowSpan = row.entries.length;
         tr.append(nameCell, idCell);
+      }
+      if (firstOfOption) {
+        const optionCell = element('td', entry.itemOption ?? '—');
+        optionCell.className = 'item-id';
+        optionCell.rowSpan = group.length;
+        tr.append(optionCell);
       }
 
       let valueCell;
@@ -262,10 +281,11 @@
         valueCell.append(remove);
       }
 
-      if (position === 0) {
+      if (firstOfOption) {
+        const lowest = Math.min(...group.map(thbValue));
         const lowestCell = element('td', formatThb(lowest) + ' THB');
         lowestCell.className = 'price-lowest';
-        lowestCell.rowSpan = row.entries.length;
+        lowestCell.rowSpan = group.length;
         tr.append(lowestCell);
       }
       return tr;
@@ -276,7 +296,8 @@
     const query = normalized(search.value.trim());
     const matches = rows.filter(row => !query
       || row.id.includes(query)
-      || row.names.some(name => normalized(name).includes(query)));
+      || row.names.some(name => normalized(name).includes(query))
+      || row.entries.some(entry => normalized(entry.note).includes(query)));
 
     $('item-count').textContent = number.format(rows.length);
     $('point-count').textContent = number.format(rows.reduce((total, row) => total + row.entries.length, 0));
@@ -312,8 +333,9 @@
   function exportData() {
     const items = {};
     for (const [id, entries] of pricesById) {
-      items[id] = entries.map(({ type, value, note }) => {
+      items[id] = entries.map(({ type, value, note, itemOption }) => {
         const out = { [type === 'gems' ? 'gems' : 'thb']: value };
+        if (itemOption != null) out.itemOption = itemOption;
         if (note) out.note = note;
         return out;
       });
@@ -433,7 +455,9 @@
         .map(row => bulk.fillRewardRow(row, kind, catalogue, periods));
       evRaw = parsed.map(row => {
         const index = parseUnsigned(row[1]);
-        return { index, name: row[6].trim() || itemName(index), amount: parseUnsigned(row[7]) };
+        const option = parseUnsigned(row[2]);
+        return { index, option: option === null ? null : String(option),
+          name: row[6].trim() || itemName(index), amount: parseUnsigned(row[7]) };
       });
       renderEv();
     } catch (error) {

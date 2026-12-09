@@ -463,7 +463,7 @@
       const rankCell = element('td');
       rankCell.append(rankSelect(item, branch.key));
       row.append(nameCell, rankCell);
-      for (const [key, step] of [['amount', 1], ['chance', 0.01], ['thb', 0.01], ['crit', 1]]) {
+      for (const [key, step] of [['amount', 1], ['chance', 0.001], ['thb', 0.01], ['crit', 1]]) {
         const cell = element('td');
         cell.append(editNumber(item, key, step, rewardDefaults[key]));
         row.append(cell);

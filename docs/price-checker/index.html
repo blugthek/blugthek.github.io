@@ -62,7 +62,7 @@
 
     <section id="prices" class="tool-section panel">
       <h2>Price table</h2>
-      <p class="section-caption">Only items with a price in prices.json are listed.</p>
+      <p class="section-caption">Franky Paid prices are per awarded unit and listed by ItemOption.</p>
       <label for="price-search">Item name or base ID</label>
       <div class="search-bar">
         <input id="price-search" type="search" placeholder="e.g. Palladium Orb or 33555312" disabled autocomplete="off">
@@ -71,7 +71,7 @@
       <p id="price-status" role="status">Loading prices…</p>
       <div id="price-table-wrap" class="table-wrap price-table-wrap" hidden>
         <table class="price-table">
-          <thead><tr><th scope="col">Item</th><th scope="col">Base ID</th><th scope="col">Force gem amount</th><th scope="col">Direct price (THB)</th><th scope="col">Median price (THB)</th><th scope="col">Your price (THB)</th><th scope="col">Lowest (THB)</th></tr></thead>
+          <thead><tr><th scope="col">Item</th><th scope="col">Base ID</th><th scope="col">ItemOption</th><th scope="col">Force gem amount</th><th scope="col">Direct price (THB)</th><th scope="col">Median price (THB)</th><th scope="col">Your price (THB)</th><th scope="col">Lowest per option (THB)</th></tr></thead>
           <tbody id="price-rows"></tbody>
         </table>
       </div>
@@ -80,7 +80,7 @@
 
     <section id="ev" class="tool-section panel">
       <h2>Reward table EV</h2>
-      <p class="section-caption">Paste the reward table from the Item dashboard, Excel or Sheets to value every row with the prices above.</p>
+      <p class="section-caption">Paste reward rows from the Item dashboard, Excel, or Sheets. When an exact ItemOption price exists, the calculation uses it.</p>
       <form id="ev-form">
         <label for="ev-paste">Paste reward rows</label>
         <textarea id="ev-paste" rows="5" spellcheck="false" placeholder="ItemKind&#9;ItemIndex&#9;ItemOption&#9;DurationIndex&#9;Stackable&#9;Itemmove&#9;Item Name&#9;Amount&#9;Period"></textarea>
@@ -103,7 +103,7 @@
         </div>
         <div class="table-wrap">
           <table class="ev-table">
-            <thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col">Base ID</th><th scope="col">Amount</th><th scope="col">Unit (THB)</th><th scope="col">EV (THB)</th><th scope="col">Status</th></tr></thead>
+            <thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col">Base ID</th><th scope="col">ItemOption</th><th scope="col">Amount</th><th scope="col">Unit (THB)</th><th scope="col">EV (THB)</th><th scope="col">Status</th></tr></thead>
             <tbody id="ev-rows-body"></tbody>
           </table>
         </div>
