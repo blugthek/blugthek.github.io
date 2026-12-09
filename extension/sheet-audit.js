@@ -178,7 +178,7 @@
       const itemKind = optionNumber(row[0]);
       const itemOption = optionNumber(row[2]);
       const { name, stats } = bulk.splitRewardName(row[6]);
-      if (itemKind !== null && itemOption !== null && itemOption !== '0' && (name || stats.length)) {
+      if (!checked.knownOption && itemKind !== null && itemOption !== null && itemOption !== '0' && (name || stats.length)) {
         const key = auditPrefix + itemKind + ':' + itemOption;
         const audit = audits.get(key) ?? { key, itemKind, itemOption, name, observations: [] };
         const text = stats.length ? stats.join(' · ') : name;
@@ -187,10 +187,11 @@
         }
         audits.set(key, audit);
       }
-      const diagnostics = checked.diagnostics.map(({ severity, fields, message }) => {
+      const diagnostics = checked.diagnostics.map(({ severity, fields, message, fixes: recordedFixes }) => {
         let fixes = [];
         try {
-          fixes = fixesFor({ message }, { row, number, columns, periods, bulk, kind });
+          fixes = recordedFixes?.map(fix => ({ ...fix, cell: cellAddress(columns?.[fix.field], number) }))
+            ?? fixesFor({ message }, { row, number, columns, periods, bulk, kind });
         } catch {
           // A malformed cell simply gets no suggested fix.
         }

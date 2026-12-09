@@ -62,7 +62,7 @@
   }
 
   function updateEpic(row) {
-    const text = tools.bulk.rewardEpicPreview(rowValues(row), tools.optionCodec);
+    const text = tools.bulk.rewardEpicPreview(rowValues(row), tools.optionCodec, tools.kind);
     row.epic.textContent = text;
     row.epic.hidden = !text;
   }
@@ -233,6 +233,16 @@
   document.addEventListener('reward-item-selected', ({ detail }) => {
     $('reward-item-id').value = detail.id;
     $('reward-item-name').value = detail.name;
+    const potion = globalThis.cabalItemKind?.AmpMasterPotion;
+    if (potion && detail.id === String(potion.itemIndex)) {
+      $('reward-item-name').value = detail.name + ' x' + potion.quantity;
+      $('reward-option').value = String(potion.itemOption);
+      $('reward-duration').value = '0';
+      for (const key of ['upgradeLevel', 'extreme', 'divine']) builder.elements.namedItem(key).value = '0';
+      for (const key of ['characterAttribution', 'special']) builder.elements.namedItem(key).checked = false;
+      builder.elements.namedItem('accountsBelonging').checked = true;
+    }
+    updateBuilderOptionLabel();
     builderStatus('');
     focusBuilder($('reward-item-id'));
   });
@@ -243,9 +253,17 @@
     focusBuilder($('reward-option'));
   });
 
+  function updateBuilderOptionLabel() {
+    const potion = globalThis.cabalItemKind?.AmpMasterPotion;
+    $('reward-option-label').textContent = potion && $('reward-item-id').value.trim() === String(potion.itemIndex)
+      ? 'ItemOption (' + potion.itemOption + ' for x' + potion.quantity + ')'
+      : $('reward-stackable').checked ? 'Stack quantity (ItemOption)' : 'ItemOption';
+  }
+
+  $('reward-item-id').addEventListener('input', updateBuilderOptionLabel);
   $('reward-stackable').addEventListener('change', event => {
     const stackable = event.target.checked;
-    $('reward-option-label').textContent = stackable ? 'Stack quantity (ItemOption)' : 'ItemOption';
+    updateBuilderOptionLabel();
     if (stackable && $('reward-option').value === '0') $('reward-option').value = '1';
   });
 

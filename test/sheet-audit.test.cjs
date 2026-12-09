@@ -8,6 +8,24 @@ require('../docs/item-checker/catalog.js');
 
 const catalogue = new Map(globalThis.cabalItemCatalog.items);
 
+test('uses the Amp. Master Potion exception in Sheets and offers recorded corrections', () => {
+  const csv = [
+    bulk.columns.join(','),
+    '33562366,33558270,642,0,Yes,No,Amp. Master Potion x2,6,ถาวร',
+    '33562366,33558270,2,0,Yes,No,Amp. Master Potion x2,3,ถาวร',
+    '33558270,33558270,642,0,Yes,No,Amp. Master Potion x2,3,ถาวร',
+    '33562366,33558270,642,0,Yes,No,Amp. Master Potion x3,3,ถาวร',
+  ].join('\n');
+  const report = audit.checkSheet(audit.rewardRows(csv, bulk), bulk, kind, catalogue);
+  assert.deepEqual(report.rows[0].diagnostics, []);
+  assert.ok(!report.audits.some(entry => entry.key === 'reward-audit:33562366:642'));
+  assert.ok(report.audits.some(entry => entry.key === 'reward-audit:33562366:2'));
+  for (const [offset, cell, value] of [[1, 'C3', '642'], [2, 'A4', '33562366'], [3, 'G5', 'Amp. Master Potion x2']]) {
+    const [fix] = report.rows[offset].diagnostics[0].fixes;
+    assert.deepEqual([fix.cell, fix.value], [cell, value]);
+  }
+});
+
 test('exports saved audit pairs with exact IDs, multiline text, and no sheet metadata', () => {
   const confirmedText = 'คำอธิบาย "คูปอง"\nใช้กับบัญชีนี้';
   const observations = ['คูปอง x1,000', 'คูปอง\nแบบพิเศษ'];

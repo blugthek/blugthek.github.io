@@ -10,6 +10,27 @@ const catalogue = new Map(globalThis.cabalItemCatalog.items);
 const coupon = ['50337837', '33556525', '1250', '12', 'Yes', 'No', 'คูปอง x1,250', '1', '7 วัน'];
 const orb = ['1082365477744', '33555312', '0', '0', 'No', 'No', 'Palladium Orb +20', '1', 'ถาวร'];
 
+test('keeps the recorded Amp. Master Potion x2 option separate from award Amount', () => {
+  const row = ['33562366', '33558270', '642', '0', 'Yes', 'No', 'Amp. Master Potion x2', '15', 'ถาวร'];
+  const check = row => rewards.checkRewardRow(row, kind, catalogue);
+  assert.deepEqual(check(row).diagnostics, []);
+  assert.equal(check(row).knownOption, true);
+  assert.match(rewards.buildRewardExport([check(row)]), /0\t33562366\t642\t0\t15$/);
+
+  const built = rewards.buildRewardRow({ itemIndex: '33558270', itemOption: '2', duration: '0',
+    amount: '15', stackable: true, movable: false, name: '', modifiers: { accountsBelonging: true } }, kind, catalogue);
+  assert.deepEqual(built, row);
+  assert.equal(kind.decodeItemKind(row[0]).AccountsBelonging, true);
+
+  const other = [...row];
+  other[2] = '643';
+  other[6] = 'Amp. Master Potion x3';
+  assert.equal(check(other).knownOption, false);
+  assert.deepEqual(check(other).errors, []);
+  assert.deepEqual(check(other).diagnostics[0].fixes, []);
+  assert.match(check(other).notes[0], /Unverified Amp\. Master Potion/);
+});
+
 test('parses a spreadsheet header, CRLF, quoted cells, and unheaded Markdown', () => {
   const escaped = [...coupon];
   escaped[6] = '"Name with a tab\tand a ""quote"""';

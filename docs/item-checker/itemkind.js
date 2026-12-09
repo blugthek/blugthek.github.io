@@ -9,6 +9,8 @@ const DurationIndex = Object.freeze({Permanent:0,Hour1:1,Hour2:2,Hour3:3,Hour4:4
 const Flags = Object.freeze({ AccountsBelonging: 1n<<12n, CharacterAttribution: 1n<<19n, Special: 1n<<24n });
 const Fields = Object.freeze({ normal: {shift:13n, mask:31n}, extreme:{shift:32n,mask:15n}, divine:{shift:36n,mask:15n} });
 const modifierMask = Object.values(Flags).reduce((a,b)=>a|b,0n) | Object.values(Fields).reduce((a,f)=>a|(f.mask<<f.shift),0n);
+// Franky 888 Paid and Free use this pair for x2, with a separate award Amount.
+const AmpMasterPotion = Object.freeze({ itemIndex: 33558270n, itemKind: 33562366n, itemOption: 642n, quantity: 2n });
 function integer(value, name='value', max=null) {
     if (typeof value === 'number' && !Number.isSafeInteger(value)) throw new RangeError(`${name}: use BigInt or decimal string for large integers`);
     if (!['number','bigint','string'].includes(typeof value) || (typeof value==='string' && !/^(?:[0-9]+|0x[0-9a-f]+)$/i.test(value))) throw new TypeError(`${name}: expected unsigned integer`);
@@ -72,7 +74,7 @@ function selfTest(){
     }
     console.log(`ItemKind: ${cases.length} sample round trips passed.`);
 }
-const codec={DurationIndex,Flags,Fields,modifierMask,encodeItemKind,decodeItemKind,selfTest};
+const codec={DurationIndex,Flags,Fields,modifierMask,AmpMasterPotion,encodeItemKind,decodeItemKind,selfTest};
 if (typeof module === "object" && module.exports) {
     module.exports = codec;
     if (require.main === module) selfTest();

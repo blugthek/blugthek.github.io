@@ -209,7 +209,13 @@
     }
     const index = integer(completed[1]);
     const names = index === null ? [] : catalogue.get(String(index)) ?? [];
-    if (!completed[6] && names.length === 1) completed[6] = names[0];
+    const potion = codec.AmpMasterPotion;
+    if (!completed[6] && names.length === 1) {
+      completed[6] = names[0];
+      if (index === potion?.itemIndex && integer(completed[2]) === potion.itemOption) {
+        completed[6] += ' x' + potion.quantity;
+      }
+    }
     if (!completed[7]) completed[7] = '1';
 
     if (!completed[3] && completed[8]) {
@@ -227,7 +233,9 @@
     const index = integer(details.itemIndex.trim());
     if (index === null) throw new Error('Enter a valid base Item ID.');
     const kind = codec.encodeItemKind(index, details.modifiers);
-    const option = integer(details.itemOption.trim());
+    const potion = codec.AmpMasterPotion;
+    const input = integer(details.itemOption.trim());
+    const option = index === potion?.itemIndex && details.stackable && input === potion.quantity ? potion.itemOption : input;
     if (option === null || (details.stackable && option < 1n)) {
       throw new Error(details.stackable ? 'Enter a positive stack quantity.' : 'Enter a valid ItemOption.');
     }
@@ -240,13 +248,13 @@
 
   function checkRewardRow(row, codec, catalogue) {
     const [kindText, indexText, optionText, durationText, stackable, movable, displayName, amountText, period] = row.map(value => value.trim());
-    const { name, stats } = splitRewardName(displayName);
+    const { name, stats, suffix: nameSuffix } = splitRewardName(displayName);
     const errors = [];
     const notes = [];
     const diagnostics = [];
-    const flag = (severity, fields, message) => {
+    const flag = (severity, fields, message, fixes) => {
       (severity === 'error' ? errors : notes).push(message);
-      diagnostics.push({ severity, fields, message });
+      diagnostics.push(fixes ? { severity, fields, message, fixes } : { severity, fields, message });
     };
     const kind = integer(kindText);
     const index = integer(indexText);
@@ -272,19 +280,41 @@
     if (index !== null && !names) flag('review', [1], 'ItemIndex is absent from the catalogue.');
     else if (names && !names.length) flag('review', [1], 'The catalogue has no name for this ID.');
 
+    const potion = index === codec.AmpMasterPotion?.itemIndex ? codec.AmpMasterPotion : null;
+    const quantity = /([\s\u00a0]*[x×]\s*)(\d{1,3}(?:,\d{3})+|\d+)\s*$/i.exec(name);
+    const namedQuantity = quantity ? BigInt(quantity[2].replace(/,/g, '')) : null;
+    const knownOption = Boolean(potion && kind === potion.itemKind && option === potion.itemOption);
+    if (potion && option !== null) {
+      const isPotionName = names?.some(alias => nameKey(alias) === nameKey(quantity ? name.slice(0, quantity.index) : name));
+      if (option === potion.itemOption) {
+        if (decoded?.ItemIndex === index && kind !== potion.itemKind) {
+          flag('mismatch', [0, 2], 'The recorded Amp. Master Potion x2 uses account-bound ItemKind ' + potion.itemKind + '.',
+            [{ field: 0, label: 'Use recorded ItemKind ' + potion.itemKind, value: String(potion.itemKind) }]);
+        }
+        if (isPotionName && quantity && namedQuantity !== potion.quantity) {
+          flag('error', [6, 2], 'Amp. Master Potion ItemOption ' + potion.itemOption + ' represents x' + potion.quantity + '.',
+            [{ field: 6, label: 'Use recorded quantity x' + potion.quantity,
+              value: name.slice(0, quantity.index) + quantity[1] + potion.quantity + nameSuffix }]);
+        }
+      } else {
+        const fixes = isPotionName && namedQuantity === potion.quantity
+          ? [{ field: 2, label: 'Use recorded ItemOption ' + potion.itemOption, value: String(potion.itemOption) }]
+          : [];
+        flag('review', [2], 'Unverified Amp. Master Potion option. The recorded x2 option is ' + potion.itemOption + '.', fixes);
+      }
+    }
+
     if (!name) {
       flag('review', [6], 'Item Name is empty.');
     } else if (names?.length) {
       const keys = names.map(nameKey);
       if (!keys.includes(nameKey(name)) && !keys.includes(nameKey(displayName))) {
-        const quantity = /[\s\u00a0]*[x×]\s*(\d{1,3}(?:,\d{3})+|\d+)\s*$/i.exec(name);
         const upgrade = /(?:\(\s*(?:Chaos\s+)?Upgrade\s*\+\s*(\d+)\s*\)|\s*\+\s*(\d+))\s*$/i.exec(name);
         const suffix = quantity ?? upgrade;
         const baseName = suffix ? name.slice(0, suffix.index) : name;
         if (!keys.includes(nameKey(baseName))) {
           flag('review', [6], 'Catalogue name: ' + names[0] + (names.length > 1 ? ' (and other aliases)' : '') + '.');
-        } else if (quantity && /^yes$/i.test(stackable) && option !== null &&
-            BigInt(quantity[1].replace(/,/g, '')) !== option) {
+        } else if (!potion && quantity && /^yes$/i.test(stackable) && option !== null && namedQuantity !== option) {
           flag('error', [2, 6], 'Stack quantity in Item Name differs from ItemOption ' + option + '.');
         } else if (upgrade && decoded && BigInt(upgrade[1] ?? upgrade[2]) !== BigInt(decoded.upgradeLevel)) {
           flag('error', [0, 6], 'Upgrade in Item Name differs from decoded +' + decoded.upgradeLevel + '.');
@@ -311,12 +341,16 @@
       }
     }
 
-    return { errors, notes, diagnostics, fields: errors.length ? null : [kind, option, duration, amount].map(String) };
+    return { errors, notes, diagnostics, knownOption, fields: errors.length ? null : [kind, option, duration, amount].map(String) };
   }
 
-  function rewardEpicPreview(row, codec) {
+  function rewardEpicPreview(row, codec, kindCodec) {
     const { name, stats } = splitRewardName(row[6]);
     const [index, option] = [integer(row[1].trim()), integer(row[2].trim())];
+    const potion = kindCodec?.AmpMasterPotion;
+    if (index === potion?.itemIndex) {
+      return option === potion.itemOption ? 'Recorded ItemOption ' + option + ' · x' + potion.quantity + ' per award' : '';
+    }
     const recorded = recordedEpicStats.get(String(index) + ':' + String(option));
     if (stats.length) return 'Pasted stats · ' + stats.join(' · ');
     if (recorded) return 'Epic / slots · ' + recorded.join(' · ');

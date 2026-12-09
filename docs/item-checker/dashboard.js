@@ -213,6 +213,7 @@
     if (!codec) throw new Error('Could not load the ItemKind codec.');
     const decoded = codec.decodeItemKind(field(fields, 'kind'));
     const id = String(decoded.ItemIndex);
+    const potion = codec.AmpMasterPotion;
     showResult(result, [
       ['Item', describeItem(id)],
       ['Base ID', id],
@@ -223,6 +224,7 @@
       ['Account belonging', onOff(decoded.AccountsBelonging)],
       ['Character attribution', onOff(decoded.CharacterAttribution)],
       ['Special', onOff(decoded.Special)],
+      ...(decoded.ItemKind === potion.itemKind ? [['Recorded ItemOption', potion.itemOption + ' · x' + potion.quantity]] : []),
     ], decoded.ItemKind);
     const use = element('button', 'Edit in encoder');
     use.type = 'button';
@@ -250,12 +252,14 @@
     none: [],
     raw: [['value', 'Raw value']],
     stack: [['quantity', 'Quantity', '1']],
+    'amp-potion': [['quantity', 'Quantity', '2']],
     scroll: [['forceCode', 'Force Code'], ['quantity', 'Quantity', '1']],
     stored: [['storedValue', 'Stored value'], ['quantity', 'Quantity', '1']],
   };
   const optionNotes = {
     unique: 'The meaning of bit 7 is unknown. Preserve it when editing an existing slot.',
     scroll: 'Force Code is a numeric stat identifier, such as 80 for Penetration.',
+    'amp-potion': 'The workbook confirms the x2 option for this potion. Set the number of awards separately in Amount.',
   };
 
   function optionInput([name, label, value = '', required = true], type = 'text') {
@@ -352,21 +356,40 @@
   }
 
   bindForm('option-form', 'option-result', async (fields, result) => {
-    if (field(fields, 'mode') === 'epic') return;
-    await loadScript('./itemoptions.js');
-    if (field(fields, 'action') !== $('option-action').value || field(fields, 'mode') !== $('option-mode').value) return;
-    const codec = globalThis.cabalItemOption;
     const mode = field(fields, 'mode');
+    if (mode === 'epic') return;
+    const potion = mode === 'amp-potion' ? (await kindCodec)?.AmpMasterPotion : null;
+    if (mode === 'amp-potion' && !potion) throw new Error('Could not load the potion rule.');
+    if (!potion) await loadScript('./itemoptions.js');
+    if (field(fields, 'action') !== $('option-action').value || mode !== $('option-mode').value) return;
     const decode = field(fields, 'action') === 'decode';
-    const value = decode ? field(fields, 'value') : codec.encodeItemOption(mode, optionConfig(fields, mode));
-    const data = codec.decodeItemOption(mode, value);
-    showResult(result, optionDetails(codec, mode, data), BigInt(value), data.warnings?.join(' · '));
+    let value;
+    if (potion) {
+      const input = field(fields, decode ? 'value' : 'quantity');
+      if (BigInt(input) !== (decode ? potion.itemOption : potion.quantity)) {
+        throw new Error('The workbook confirms only ItemOption ' + potion.itemOption + ' for x' + potion.quantity + '.');
+      }
+      value = potion.itemOption;
+      showResult(result, [['Item', 'Amp. Master Potion'], ['Quantity per award', potion.quantity],
+        ['Base ID', potion.itemIndex], ['Account-bound ItemKind', potion.itemKind]], value);
+    } else {
+      const codec = globalThis.cabalItemOption;
+      value = decode ? field(fields, 'value') : codec.encodeItemOption(mode, optionConfig(fields, mode));
+      const data = codec.decodeItemOption(mode, value);
+      showResult(result, optionDetails(codec, mode, data), BigInt(value), data.warnings?.join(' · '));
+    }
     const use = element('button', 'Use in Reward Builder');
     use.type = 'button';
     use.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('reward-option-selected', {
-        detail: { value: String(BigInt(value)) },
-      }));
+      if (potion) {
+        document.dispatchEvent(new CustomEvent('reward-item-selected', {
+          detail: { id: String(potion.itemIndex), name: 'Amp. Master Potion' },
+        }));
+      } else {
+        document.dispatchEvent(new CustomEvent('reward-option-selected', {
+          detail: { value: String(BigInt(value)) },
+        }));
+      }
     });
     result.append(use);
   });
