@@ -1,4 +1,14 @@
 .slot-panel { display: grid; gap: 1rem; }
+.franky-tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent-soft); }
+.pack-spin-form { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
+.pack-spin-form select { margin-top: .25rem; }
+.shop-table { min-width: 32rem; }
+.shop-table td:nth-child(n+2) { white-space: nowrap; }
+.shop-editor { margin-top: 1rem; }
+.shop-editor summary { cursor: pointer; font-weight: 650; }
+.shop-editor form { margin-top: .65rem; }
+.shop-editor input[type="text"] { min-width: 16rem; }
+#shop-status:empty { display: none; }
 .reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
 .reel {
   position: relative;

@@ -34,6 +34,11 @@
       </dl>
     </section>
 
+    <div class="section-nav franky-tabs" role="tablist" aria-label="Franky simulator">
+      <button id="spin-tab" type="button" role="tab" aria-controls="spin-panel" aria-selected="true">Spin simulator</button>
+      <button id="shop-tab" type="button" role="tab" aria-controls="shop-panel" aria-selected="false" tabindex="-1">AC Shop</button>
+    </div>
+    <div id="spin-panel" role="tabpanel" aria-labelledby="spin-tab">
     <section class="tool-section panel slot-panel" aria-label="Slot machine">
       <div class="reels" id="reels" aria-live="polite">
         <div class="reel" data-reel="0"><span class="glyph">?</span><small>—</small></div>
@@ -46,6 +51,11 @@
         <button id="spin-100" type="button" disabled>Spin ×100</button>
         <button id="reset" type="button" disabled>Reset session</button>
       </div>
+      <form id="pack-spin-form" class="pack-spin-form" hidden>
+        <label>Paid spin pack<select id="spin-pack-select"></select></label>
+        <button id="spin-pack" type="submit" disabled>Simulate pack</button>
+      </form>
+      <p class="hint">AC balance <strong id="spin-ac-balance">0</strong> · Practice spins award AC when three C symbols land. Simulated packs also credit the listed bonus.</p>
       <p id="slot-status" class="hint" role="status">Loading the reward table…</p>
       <div id="outcome" class="outcome" hidden>
         <div class="outcome-head">
@@ -125,9 +135,39 @@
         </div>
       </div>
     </section>
+    </div>
+    <section id="shop-panel" class="tool-section panel" role="tabpanel" aria-labelledby="shop-tab" hidden>
+      <h2>Pharaoh’s Treasure Shop</h2>
+      <p class="section-caption">AC balance <strong id="shop-ac-balance">0</strong>. Purchases share the current spin session.</p>
+      <p id="shop-status" class="hint" role="status"></p>
+      <div class="table-wrap">
+        <table class="shop-table">
+          <thead><tr><th scope="col">Item</th><th scope="col">Amount</th><th scope="col">Price (AC)</th><th scope="col">Bought / limit</th><th scope="col">Action</th></tr></thead>
+          <tbody id="shop-rows"></tbody>
+        </table>
+      </div>
+      <details id="shop-edit" class="shop-editor" hidden>
+        <summary>Edit offers</summary>
+        <form id="shop-form">
+          <p class="hint">Leave the per-item limit blank for unlimited purchases. Download or upload <code>rewards.json</code> to share shop edits.</p>
+          <div class="table-wrap">
+            <table class="edit-table">
+              <thead><tr><th scope="col">Item</th><th scope="col">Amount</th><th scope="col">Price (AC)</th><th scope="col">Limit</th><th scope="col">Action</th></tr></thead>
+              <tbody id="shop-editor-rows"></tbody>
+            </table>
+          </div>
+          <div class="builder-actions">
+            <button id="shop-add" type="button">Add offer</button>
+            <button class="primary" type="submit">Save offers</button>
+            <a href="#data-title">Import or export JSON</a>
+            <span id="shop-editor-status" class="hint" role="status"></span>
+          </div>
+        </form>
+      </details>
+    </section>
     <section class="tool-section" aria-labelledby="data-title">
       <h2 id="data-title">Editing the data</h2>
-      <p class="section-caption">Import and export the game rules and reward tables together in <code>rewards.json</code>.</p>
+      <p class="section-caption">Import and export the game rules, reward tables, and AC Shop in <code>rewards.json</code>.</p>
       <div class="panel data-panel">
         <div class="edit-bar">
           <button id="edit-toggle" class="primary" type="button" aria-expanded="false" aria-controls="editor" disabled>Edit data</button>

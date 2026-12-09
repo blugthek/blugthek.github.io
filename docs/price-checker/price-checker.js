@@ -222,6 +222,12 @@
     return cell;
   }
 
+  function estimateCell(value, format) {
+    const cell = priceCell(value === null ? '—' : format(value) + ' (est.)');
+    cell.classList.toggle('price-estimate', value !== null);
+    return cell;
+  }
+
   function renderRow(row) {
     const grouped = Map.groupBy(row.entries, entry => entry.itemOption ?? null);
     return [...grouped.values()].flat().map((entry, position) => {
@@ -245,26 +251,14 @@
         tr.append(optionCell);
       }
 
-      let valueCell;
-      if (entry.type === 'gems') {
-        const amountCell = priceCell(number.format(entry.value), entry.note);
-        amountCell.classList.add('price-gems');
-        valueCell = priceCell(formatThb(thbValue(entry)) + ' THB');
-        tr.append(
-          amountCell,
-          priceCell(formatThb(entry.value * directRate) + ' THB'),
-          priceCell(formatThb(entry.value * medianRate) + ' THB'),
-          valueCell,
-        );
-      } else {
-        valueCell = priceCell(formatThb(entry.value) + ' THB', entry.note);
-        tr.append(
-          priceCell('—'),
-          valueCell,
-          priceCell('—'),
-          priceCell('—'),
-        );
-      }
+      const inGems = entry.type === 'gems';
+      const gems = inGems ? entry.value : directRate > 0 ? entry.value / directRate : null;
+      const thb = value => formatThb(value) + ' THB';
+      const estimatedThb = gemRate => estimateCell(gems === null || !gemRate ? null : gems * gemRate, thb);
+      const amountCell = inGems ? priceCell(number.format(gems), entry.note)
+        : estimateCell(gems, value => number.format(Math.round(value)));
+      const directCell = inGems ? estimatedThb(directRate) : priceCell(thb(entry.value), entry.note);
+      tr.append(amountCell, directCell, estimatedThb(medianRate), estimatedThb(rate));
 
       if (entry.local) {
         const remove = element('button', 'Remove');
@@ -278,15 +272,7 @@
           render();
           setStatus('add-status', 'Removed the local price from ' + (row.names[0] ?? row.id) + '.', false);
         });
-        valueCell.append(remove);
-      }
-
-      if (firstOfOption) {
-        const lowest = Math.min(...group.map(thbValue));
-        const lowestCell = element('td', formatThb(lowest) + ' THB');
-        lowestCell.className = 'price-lowest';
-        lowestCell.rowSpan = group.length;
-        tr.append(lowestCell);
+        (inGems ? amountCell : directCell).append(remove);
       }
       return tr;
     });

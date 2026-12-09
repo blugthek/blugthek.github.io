@@ -12,10 +12,11 @@
     "eventNotes": [
       "Accounts need at least one character of any level. One free spin resets daily at midnight and expires if unused. Free spins roll 10% Rare and 90% Common.",
       "The special single spin is available three times per day and resets at midnight. Regular paid spins use the packs listed below.",
+      "Regular paid packs grant the bonus Ankh Coins listed below. The daily free spin and special single-spin pack give zero bonus AC.",
       "Ankh Coins can be exchanged in the Pharaoh’s Treasure Shop and expire when the event ends.",
       "Milestone chests unlock at 10, 30, 50, 80, 100, 150, 200, 300, 500, and 1,000 spins.",
       "Merchandise uses a separate draw with a 0.05% chance per spin to enter its prize table.",
-      "Practice spins use the paid reward table. Wallet Points, pack bonuses, daily limits, shop exchanges, and milestone claims apply in the live event."
+      "Practice spins use the paid reward table. Simulate a pack to credit its bonus AC, then spend your balance in AC Shop. Wallet Points, daily limits, and milestone claims apply in the live event."
     ],
     "paidPacks": [
       { "label": "Special single spin", "spins": 1, "walletPoints": 190, "arkGems": 0, "ankhCoins": 0 },
@@ -26,6 +27,35 @@
       { "label": "100+30", "spins": 130, "walletPoints": 24960, "arkGems": 520, "ankhCoins": 260 }
     ]
   },
+  "shop": [
+    { "id": "33555185:0:0", "name": "Giftbox [Costume] Bloody Skeleton – Orbs", "amount": 1, "cost": 300, "limit": 1 },
+    { "id": "33555186:0:0", "name": "Giftbox [Costume] Bloody Skeleton – Katana", "amount": 1, "cost": 300, "limit": 1 },
+    { "id": "33555187:0:0", "name": "Giftbox [Costume] Bloody Skeleton – Blade", "amount": 1, "cost": 300, "limit": 1 },
+    { "id": "33555188:0:0", "name": "Giftbox [Costume] Bloody Skeleton – Crystal", "amount": 1, "cost": 300, "limit": 1 },
+    { "id": "33555189:0:0", "name": "Giftbox [Costume] Bloody Skeleton – Daikatana", "amount": 1, "cost": 300, "limit": 1 },
+    { "id": "33555190:0:0", "name": "Giftbox [Costume] Bloody Skeleton – Great Sword", "amount": 1, "cost": 300, "limit": 1 },
+    { "id": "33555191:0:0", "name": "Giftbox [Costume] Bloody Skeleton – Chakram", "amount": 1, "cost": 300, "limit": 1 },
+    { "id": "33558336:1:0", "name": "Chaos Safeguard - Clothing costume x1", "amount": 1, "cost": 100, "limit": 3 },
+    { "id": "33558340:1:0", "name": "Chaos Safeguard - Vehicle costume x1", "amount": 1, "cost": 100, "limit": 3 },
+    { "id": "33558344:1:0", "name": "Chaos Safeguard - Force Wing costume x1", "amount": 1, "cost": 100, "limit": 3 },
+    { "id": "33556128:0:0", "name": "Honor Medal Reset Scroll (Option Selective)", "amount": 1, "cost": 60, "limit": 5 },
+    { "id": "3337:1:0", "name": "Pet Untrain Kit (Option Selective)", "amount": 1, "cost": 60, "limit": 10 },
+    { "id": "33558041:1:0", "name": "Soulstone Reset Scroll", "amount": 1, "cost": 40, "limit": 20 },
+    { "id": "2246:1:17", "name": "Blessing Bead - Platinum Wing (30 Days)", "amount": 1, "cost": 75, "limit": 1 },
+    { "id": "33557807:3:17", "name": "Blessing Bead - Silver Wing (30 Days)", "amount": 1, "cost": 55, "limit": 1 },
+    { "id": "33556828:1:0", "name": "Time Reducer (1D) - Platinum Insignia", "amount": 1, "cost": 35, "limit": 15 },
+    { "id": "33556827:1:0", "name": "Time Reducer (12H) - Platinum Insignia", "amount": 1, "cost": 18, "limit": 30 },
+    { "id": "33556826:1:0", "name": "Time Reducer (8H) - Platinum Insignia", "amount": 1, "cost": 12, "limit": 90 },
+    { "id": "33558393:1:0", "name": "Merit Medal Support Order - Gold Insignia x1", "amount": 1, "cost": 9, "limit": 30 },
+    { "id": "33555215:2000:0", "name": "Forcegem Package x2,000", "amount": 1, "cost": 10, "limit": 100 },
+    { "id": "33558395:1:0", "name": "Magic Stone Random Box", "amount": 1, "cost": 7, "limit": 15 },
+    { "id": "33558457:1:0", "name": "Star Jewel (Lv. 2) Package", "amount": 1, "cost": 3, "limit": 15 },
+    { "id": "33558456:1:0", "name": "Star Jewel (Lv. 1) Package", "amount": 1, "cost": 1, "limit": 30 },
+    { "id": "3588:1:0", "name": "Superior Odd Circle", "amount": 1, "cost": 1, "limit": 30 },
+    { "id": "33555425:3:0", "name": "Extreme Holy Water (15 min.) x3", "amount": 1, "cost": 1, "limit": 100 },
+    { "id": "33555418:3:0", "name": "Heroic Holy Water (15 min.) x3", "amount": 1, "cost": 1, "limit": 100 },
+    { "id": "3105:10:0", "name": "Fury Potion (Lv.4) x10", "amount": 1, "cost": 1, "limit": null }
+  ],
   "notes": [
     "Outcome weights are scaled to 100%. The default weights already add up to 100%.",
     "Default reward weights use the Paid sheet’s final Real Chance values. The simulator normalizes them within each outcome.",

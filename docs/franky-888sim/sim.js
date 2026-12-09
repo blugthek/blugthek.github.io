@@ -17,6 +17,7 @@
     ['label', 'Pack'], ['spins', 'Spins'], ['walletPoints', 'Wallet Points'],
     ['arkGems', 'Bonus Ark Gems'], ['ankhCoins', 'Bonus Ankh Coins'],
   ];
+  const shopFields = [['name', 'Item'], ['amount', 'Amount'], ['cost', 'Price (AC)'], ['limit', 'Limit']];
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const isNumber = value => Number.isFinite(value) && value >= 0;
 
@@ -33,6 +34,8 @@
   let counts = Object.create(null);
   let history = [];
   let historyPage = 0;
+  let acBalance = 0;
+  const purchases = new Map();
 
   function element(tag, text) {
     const node = document.createElement(tag);
@@ -133,6 +136,7 @@
       crit: item.crit ?? 1,
     };
     spins++;
+    if (branch.key === 'ankh') acBalance += Math.trunc(item.amount ?? 0);
     counts[branch.key] = (counts[branch.key] ?? 0) + 1;
     totalValue += result.value;
     if (!best || result.value > best.value) best = result;
@@ -273,7 +277,95 @@
       }
       return row;
     }));
+    const select = $('spin-pack-select');
+    const selected = select.value;
+    select.replaceChildren(...paidPacks.map((pack, index) => {
+      const option = element('option', pack.label + ' · ' + number.format(pack.spins) + ' spins · +'
+        + number.format(pack.ankhCoins) + ' AC');
+      option.value = index;
+      return option;
+    }));
+    if (selected !== '' && paidPacks[Number(selected)]) select.value = selected;
+    $('pack-spin-form').hidden = !paidPacks.length;
     $('rules-edit-toggle').disabled = false;
+  }
+
+  function renderShop() {
+    $('spin-ac-balance').textContent = $('shop-ac-balance').textContent = number.format(acBalance);
+    $('shop-edit').hidden = false;
+    if ($('shop-panel').hidden) return;
+    const rows = data.shop.map(offer => {
+      const bought = purchases.get(offer.id) ?? 0;
+      const atLimit = offer.limit !== null && bought >= offer.limit;
+      const buy = element('button', atLimit ? 'Limit reached' : 'Buy');
+      buy.type = 'button';
+      buy.setAttribute('aria-label', (atLimit ? 'Limit reached for ' : 'Buy ') + offer.name);
+      buy.disabled = atLimit || acBalance < offer.cost;
+      buy.addEventListener('click', () => {
+        const count = purchases.get(offer.id) ?? 0;
+        if (acBalance < offer.cost || (offer.limit !== null && count >= offer.limit)) return;
+        acBalance -= offer.cost;
+        purchases.set(offer.id, count + 1);
+        $('shop-status').textContent = 'Bought ' + number.format(offer.amount) + ' × ' + offer.name
+          + ' for ' + number.format(offer.cost) + ' AC.';
+        renderShop();
+      });
+      const action = element('td');
+      action.append(buy);
+      const row = element('tr');
+      row.append(element('td', offer.name), element('td', number.format(offer.amount)),
+        element('td', number.format(offer.cost)), element('td', number.format(bought) + ' / '
+          + (offer.limit === null ? 'Unlimited' : number.format(offer.limit))), action);
+      return row;
+    });
+    $('shop-rows').replaceChildren(...rows);
+    if (!rows.length) $('shop-status').textContent = 'No offers. Use Edit offers to add one.';
+  }
+
+  function shopEditorRow(offer) {
+    const row = element('tr');
+    row.dataset.offerId = offer.id;
+    for (const [key, label] of shopFields) {
+      const field = key === 'name' ? input('text', offer[key]) : input('number', offer[key] ?? '', 1);
+      if (key !== 'name') field.min = key === 'cost' ? '0' : '1';
+      field.required = key !== 'limit';
+      field.setAttribute('aria-label', label);
+      const cell = element('td');
+      cell.append(field);
+      row.append(cell);
+    }
+    const remove = element('button', 'Remove');
+    remove.type = 'button';
+    remove.addEventListener('click', () => row.remove());
+    const cell = element('td');
+    cell.append(remove);
+    row.append(cell);
+    return row;
+  }
+
+  function fillShopEditor() {
+    $('shop-editor-rows').replaceChildren(...data.shop.map(shopEditorRow));
+    $('shop-editor-status').textContent = '';
+  }
+
+  function saveShop(event) {
+    event.preventDefault();
+    if (importing) return;
+    const shop = Array.from($('shop-editor-rows').rows, row => {
+      const [name, amount, cost, limit] = Array.from(row.querySelectorAll('input'));
+      return { id: row.dataset.offerId, name: name.value.trim(), amount: amount.valueAsNumber,
+        cost: cost.valueAsNumber, limit: limit.value === '' ? null : limit.valueAsNumber };
+    });
+    const status = $('shop-editor-status');
+    try {
+      validateShop(shop);
+      data.shop = shop;
+      $('shop-status').textContent = '';
+      renderShop();
+      saveEdits('Shop offers saved in this browser.', status);
+    } catch (error) {
+      status.textContent = error.message;
+    }
   }
 
   function packEditorRow(pack) {
@@ -599,6 +691,20 @@
     }
   }
 
+  function validateShop(shop) {
+    if (!Array.isArray(shop)) throw new Error('Shop offers must be a list.');
+    const ids = new Set();
+    for (const [index, offer] of shop.entries()) {
+      if (!isObject(offer) || typeof offer.id !== 'string' || !offer.id.trim() || ids.has(offer.id) ||
+          typeof offer.name !== 'string' || !offer.name.trim() || !Number.isSafeInteger(offer.amount) ||
+          offer.amount < 1 || !Number.isSafeInteger(offer.cost) || offer.cost < 0 ||
+          (offer.limit !== null && (!Number.isSafeInteger(offer.limit) || offer.limit < 1))) {
+        throw new Error('Shop offer ' + (index + 1) + ' needs a unique ID, a name, whole amounts, and a positive or blank limit.');
+      }
+      ids.add(offer.id);
+    }
+  }
+
   function validateRewards(candidate) {
     if (!isObject(candidate) || !Array.isArray(candidate.branches) || !candidate.branches.length ||
         !isObject(candidate.ranks) || !isObject(candidate.symbols)) {
@@ -618,6 +724,7 @@
       throw new Error('Notes must be a list of text entries.');
     }
     if (candidate.rules !== undefined) validateRules(candidate.rules);
+    if (candidate.shop !== undefined) validateShop(candidate.shop);
 
     const used = new Set();
     for (const [index, branch] of candidate.branches.entries()) {
@@ -675,11 +782,15 @@
   function useData(next) {
     data = next;
     data.rules ??= structuredClone(baseData.rules);
+    data.shop ??= structuredClone(baseData.shop);
     symbols = data.symbols ?? {};
     symbolKeys = Object.keys(symbols);
     ranks = data.ranks ?? {};
     renderRules();
+    $('shop-status').textContent = '';
+    renderShop();
     if (!$('rules-editor').hidden) fillRulesEditor();
+    if ($('shop-edit').open) fillShopEditor();
   }
 
   function resetEdits() {
@@ -706,18 +817,20 @@
       if (invalid) issue = 'Give ' + rankLabel(invalid.key) + ' at least one reward with a positive weight.';
     }
     for (const id of spinButtons) $(id).disabled = busy || importing || Boolean(issue);
+    $('spin-pack').disabled = $('spin').disabled;
     $('reset').disabled = $('data-reset').disabled = $('data-upload').disabled = busy || importing;
     $('odds-warning').textContent = issue;
     $('odds-warning').hidden = !issue;
     return issue;
   }
 
-  function spin(times) {
+  function spin(times, packBonus = 0) {
     if ($('spin').disabled) return;
     busy = true;
     updateSpinControls();
     let result;
     for (let i = 0; i < times; i++) result = spinOnce();
+    acBalance += packBonus;
     const animate = times === 1;
     $('slot-status').textContent = times === 1 ? 'Spinning…' : 'Running ' + times + ' spins…';
 
@@ -725,12 +838,14 @@
       renderReels(result.reels, false);
       renderOutcome(result);
       renderStats();
+      renderShop();
       historyPage = 0;
       renderHistory();
       $('slot-status').textContent = times === 1
         ? 'One spin played.'
         : times + ' spins played · ' + money.format(totalValue) + ' THB in total · best '
           + (best ? best.item.name : '—');
+      if (packBonus) $('slot-status').textContent += ' · +' + number.format(packBonus) + ' bonus AC';
       busy = false;
       updateSpinControls();
     };
@@ -747,6 +862,11 @@
   $('spin').addEventListener('click', () => spin(1));
   $('spin-10').addEventListener('click', () => spin(10));
   $('spin-100').addEventListener('click', () => spin(100));
+  $('pack-spin-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const pack = data.rules.paidPacks[$('spin-pack-select').value];
+    if (pack) spin(pack.spins, pack.ankhCoins);
+  });
   function resetSession() {
     spins = 0;
     totalValue = 0;
@@ -754,11 +874,15 @@
     counts = Object.create(null);
     history = [];
     historyPage = 0;
+    acBalance = 0;
+    purchases.clear();
+    $('shop-status').textContent = '';
     $('outcome').hidden = true;
     $('slot-status').textContent = 'Session reset. Spin when you are ready.';
     renderReels(['?', '?', '?'], false);
     renderStats();
     renderHistory();
+    renderShop();
   }
   $('reset').addEventListener('click', resetSession);
   $('history-newer').addEventListener('click', () => {
@@ -783,12 +907,42 @@
     row.querySelector('input').focus();
   });
   $('rules-editor').addEventListener('submit', saveRules);
+  $('shop-edit').addEventListener('toggle', () => {
+    if ($('shop-edit').open && data) fillShopEditor();
+  });
+  $('shop-add').addEventListener('click', () => {
+    const row = shopEditorRow({ id: crypto.randomUUID(), name: '', amount: 1, cost: 1, limit: null });
+    $('shop-editor-rows').append(row);
+    row.querySelector('input').focus();
+  });
+  $('shop-form').addEventListener('submit', saveShop);
   $('edit-toggle').addEventListener('click', () => setEditing($('editor').hidden));
   $('data-upload').addEventListener('click', () => $('data-file').click());
   $('data-file').addEventListener('change', uploadRewards);
   $('data-download').addEventListener('click', download);
   $('data-copy').addEventListener('click', () => copyText(JSON.stringify(data, null, 2), $('data-status'), 'JSON'));
   $('data-reset').addEventListener('click', resetEdits);
+
+  const tabs = Array.from(document.querySelectorAll('.franky-tabs [role="tab"]'));
+  function showTab(active) {
+    for (const tab of tabs) {
+      const selected = tab === active;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      $(tab.getAttribute('aria-controls')).hidden = !selected;
+    }
+    if (data && active.id === 'shop-tab') renderShop();
+  }
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => showTab(tab));
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1) : tabs.find(item => item !== tab);
+      showTab(next);
+      next.focus();
+    });
+  }
 
   async function start() {
     try {
@@ -797,11 +951,15 @@
       baseData = await response.json();
       if (!baseData.branches?.length) throw new Error('no branches in rewards.json');
       validateRules(baseData.rules);
+      validateShop(baseData.shop);
 
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (error) { saved = null; }
       if (saved?.rules !== undefined) {
         try { validateRules(saved.rules); } catch { delete saved.rules; }
+      }
+      if (saved?.shop !== undefined) {
+        try { validateShop(saved.shop); } catch { delete saved.shop; }
       }
       useData(saved?.branches?.length ? saved : structuredClone(baseData));
 
