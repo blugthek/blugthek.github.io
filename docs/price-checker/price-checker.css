@@ -1,4 +1,9 @@
-.rate-fields { max-width: 32rem; }
+.rate-fields { max-width: 36rem; }
+.rate-workbook { --rate-color: #86e7a5; }
+.rate-reference { --rate-color: #ffb46c; }
+.rate-custom { --rate-color: #8fcaff; }
+.rate-fields label, .rate-fields input { color: var(--rate-color); }
+.rate-fields input { border-color: var(--rate-color); }
 .price-table-wrap { margin-top: .7rem; }
 .price-table { min-width: 980px; }
 .price-table th:nth-child(2) { width: 6.75rem; }

@@ -43,26 +43,24 @@
 
     <section id="rates" class="tool-section panel">
       <h2>Force gem rate</h2>
-      <p class="section-caption">Prices stored in gems convert to THB with the rate you set here. The median stays as a reference only.</p>
+      <p class="section-caption">The workbook rate is used for reference conversions. Your rate controls your estimates and reward EV.</p>
       <form id="rate-form">
         <div class="field-grid rate-fields">
-          <label>Median per gem (THB)<input id="median-rate" readonly></label>
-          <label>Direct shop per gem (THB)<input id="direct-rate" readonly></label>
-          <label>Your rate per gem (THB)<input id="gem-rate" type="number" min="0" step="0.0001" inputmode="decimal" required></label>
+          <label class="rate-workbook">Workbook rate (THB/gem)<input id="median-rate" readonly></label>
+          <label class="rate-reference">Shop reference (THB/gem)<input id="direct-rate" readonly></label>
+          <label class="rate-custom">Your rate (THB/gem)<input id="gem-rate" type="number" min="0" step="0.0001" inputmode="decimal" required></label>
         </div>
         <div class="builder-actions">
           <button class="primary" type="submit">Apply rate</button>
-          <button id="reset-rate" type="button">Reset to file value</button>
+          <button id="reset-rate" type="button">Reset to default rate</button>
           <span id="rate-status" class="hint" role="status"></span>
         </div>
-        <p class="hint">Your rate is saved in this browser and applies to every conversion on this page.</p>
-        <p id="pack-note" class="hint"></p>
       </form>
     </section>
 
     <section id="prices" class="tool-section panel">
       <h2>Price table</h2>
-      <p class="section-caption">Franky Paid prices are per awarded unit and listed by ItemOption. Estimates use the direct shop rate to convert THB quotes to gems.</p>
+      <p class="section-caption">Franky Paid prices are per awarded unit and listed by ItemOption. Estimated gem amounts use the workbook rate.</p>
       <label for="price-search">Item name or base ID</label>
       <div class="search-bar">
         <input id="price-search" type="search" placeholder="e.g. Palladium Orb or 33555312" disabled autocomplete="off">
@@ -71,7 +69,7 @@
       <p id="price-status" role="status">Loading prices…</p>
       <div id="price-table-wrap" class="table-wrap price-table-wrap" hidden>
         <table class="price-table">
-          <thead><tr><th scope="col">Item</th><th scope="col">Base ID</th><th scope="col">ItemOption</th><th scope="col">Force gem amount</th><th scope="col">Direct price (THB)</th><th scope="col">Median price (THB)</th><th scope="col">Your price (THB)</th></tr></thead>
+          <thead><tr><th scope="col">Item</th><th scope="col">Base ID</th><th scope="col">ItemOption</th><th scope="col">Force gem amount</th><th scope="col">Reference price (THB)</th><th scope="col">Your price (THB)</th></tr></thead>
           <tbody id="price-rows"></tbody>
         </table>
       </div>

@@ -3,7 +3,7 @@
   "currency": "THB",
   "forceGem": {
     "median": 0.0061,
-    "rate": 0.0044,
+    "rate": 0.0061,
     "packs": [
       { "label": "Daily Force Gem(30 Days) · 1,000/day", "thb": 199, "gems": 30000 },
       { "label": "Daily Force Gem(30 Days) · 2,100/day", "thb": 399, "gems": 63000 }
@@ -46,38 +46,38 @@
       { "thb": 2440, "itemOption": "0", "note": "Franky Paid · Astral Bike Card - QW7" }
     ],
     "33555215": [
-      { "thb": 6100, "itemOption": "300000", "note": "Franky Paid · Forcegem Package x1,000,000" },
-      { "thb": 1830, "itemOption": "88888", "note": "Franky Paid · Forcegem Package x300,000" },
-      { "thb": 54.9, "itemOption": "9000", "note": "Franky Paid · Forcegem Package x9,000" },
-      { "thb": 152.5, "itemOption": "8000", "note": "Franky Paid · Force Gem Package x25,000" },
-      { "thb": 91.5, "itemOption": "5000", "note": "Franky Paid · Force Gem Package x15,000" },
-      { "thb": 18.3, "itemOption": "3000", "note": "Franky Paid · Force Gem Package x3,000" },
-      { "thb": 9.15, "itemOption": "1500", "note": "Franky Paid · Force Gem Package x1500" }
+      { "thb": 5422.2168, "itemOption": "300000", "note": "Franky Paid · Forcegem Package x888,888" },
+      { "thb": 542.2168, "itemOption": "88888", "note": "Franky Paid · Forcegem Package x88,888" },
+      { "thb": 183, "itemOption": "9000", "note": "Franky Paid · Forcegem Package x30,000" },
+      { "thb": 122, "itemOption": "8000", "note": "Franky Paid · Force Gem Package x20,000" },
+      { "thb": 61, "itemOption": "5000", "note": "Franky Paid · Force Gem Package x10,000" },
+      { "thb": 61, "itemOption": "3000", "note": "Franky Paid · Force Gem Package x10,000" },
+      { "thb": 30.5, "itemOption": "1500", "note": "Franky Paid · Force Gem Package x5000" }
     ],
     "2709": [
       { "thb": 2000, "itemOption": "3841", "note": "Franky Paid · Armor Option Scroll (Highest)-Sword Skill Amp." },
       { "thb": 2000, "itemOption": "4097", "note": "Franky Paid · Armor Option Scroll (Highest)-Magic Skill Amp." }
     ],
     "33557599": [
-      { "thb": 305, "itemOption": "1", "note": "Franky Paid · Chaos Safeguard - Ring x1" }
+      { "thb": 183, "itemOption": "1", "note": "Franky Paid · Chaos Safeguard - Ring x1" }
     ],
     "33558284": [
       { "thb": 61, "itemOption": "1", "note": "Franky Paid · Chaos Safeguard - Brooch x1" }
     ],
     "33557600": [
-      { "thb": 122, "itemOption": "1", "note": "Franky Paid · Chaos Safeguard - Epaulet x1" }
+      { "thb": 61, "itemOption": "1", "note": "Franky Paid · Chaos Safeguard - Epaulet x1" }
     ],
     "3337": [
       { "thb": 122, "itemOption": "1", "note": "Franky Paid · Pet Untrain Kit (Option Selective) x1" }
     ],
     "33558041": [
-      { "thb": 100, "itemOption": "1", "note": "Franky Paid · Soulstone Reset Scroll x1" }
+      { "thb": 54.9, "itemOption": "1", "note": "Franky Paid · Soulstone Reset Scroll x1" }
     ],
     "33558393": [
-      { "thb": 35, "itemOption": "3", "note": "Franky Paid · Merit Medal Support Order - Gold Insignia x3" }
+      { "thb": 36.6, "itemOption": "1", "note": "Franky Paid · Merit Medal Support Order - Gold Insignia x1" }
     ],
     "33558395": [
-      { "thb": 5, "itemOption": "1", "note": "Franky Paid · Magic Stone Random Box x1" }
+      { "thb": 18.3, "itemOption": "1", "note": "Franky Paid · Magic Stone Random Box x1" }
     ],
     "33556335": [
       { "thb": 6.1, "itemOption": "2178", "note": "Franky Paid · Devil's Invitation" }
@@ -86,10 +86,10 @@
       { "thb": 12.2, "itemOption": "15", "note": "Franky Paid · Yul's Exchange Ticket (Dungeon Entry Ticket) x15" }
     ],
     "67108970": [
-      { "thb": 10.5, "itemOption": "1", "note": "Franky Paid · Alchemy Vision Book: แปรสภาพ - High x1" }
+      { "thb": 5, "itemOption": "1", "note": "Franky Paid · Alchemy Vision Book: แปรสภาพ - High x1" }
     ],
     "33556180": [
-      { "thb": 3.5, "itemOption": "20", "note": "Franky Paid · Inner Orb x20" }
+      { "thb": 6, "itemOption": "20", "note": "Franky Paid · Inner Orb x20" }
     ],
     "33555598": [
       { "thb": 6.1, "itemOption": "2", "note": "Franky Paid · GM's Blessing (Lv. 3) Holy Water x2" }
@@ -98,28 +98,28 @@
       { "thb": 2.033333333333333, "itemOption": "642", "note": "Franky Paid · Amp. Master Potion x2" }
     ],
     "3588": [
-      { "thb": 2.033333333333333, "itemOption": "1", "note": "Franky Paid · Superior Odd Circle x1" }
+      { "thb": 6.1, "itemOption": "1", "note": "Franky Paid · Superior Odd Circle x1" }
     ],
     "33555425": [
-      { "thb": 2.033333333333333, "itemOption": "2", "note": "Franky Paid · Extreme Holy Water (15 min.) x2" }
+      { "thb": 1, "itemOption": "2", "note": "Franky Paid · Extreme Holy Water (15 min.) x2" }
     ],
     "33555418": [
-      { "thb": 2.033333333333333, "itemOption": "2", "note": "Franky Paid · Heroic Holy Water (15 min.) x2" }
+      { "thb": 1, "itemOption": "2", "note": "Franky Paid · Heroic Holy Water (15 min.) x2" }
     ],
     "33557585": [
-      { "thb": 2.033333333333333, "itemOption": "2", "note": "Franky Paid · Universal Attack UP (Lv.2) x2" }
+      { "thb": 1.6666666666666667, "itemOption": "2", "note": "Franky Paid · Universal Attack UP (Lv.2) x2" }
     ],
     "33557588": [
-      { "thb": 2.033333333333333, "itemOption": "2", "note": "Franky Paid · Universal Defense UP (Lv.2) x2" }
+      { "thb": 1.6666666666666667, "itemOption": "2", "note": "Franky Paid · Universal Defense UP (Lv.2) x2" }
     ],
     "33557591": [
-      { "thb": 2.033333333333333, "itemOption": "2", "note": "Franky Paid · Universal Buff Time UP (Lv.2) x2" }
+      { "thb": 1.6666666666666667, "itemOption": "2", "note": "Franky Paid · Universal Buff Time UP (Lv.2) x2" }
     ],
     "2404": [
       { "thb": 1.3333333333333333, "itemOption": "3", "note": "Franky Paid · Protection of Veradrix x3" }
     ],
     "3105": [
-      { "thb": 4, "itemOption": "5", "note": "Franky Paid · Fury Potion (Lv.4) x5" }
+      { "thb": 1, "itemOption": "5", "note": "Franky Paid · Fury Potion (Lv.4) x5" }
     ]
   }
 }

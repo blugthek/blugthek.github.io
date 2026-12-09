@@ -21,10 +21,9 @@
   const idInput = $('add-item-id');
   const nameInput = $('add-item-name');
 
-  let medianRate = 0.0061;
-  let fileRate = 0.0044;
-  let rate = 0.0044;
-  let directRate = 0;
+  let workbookRate = 0.0061;
+  let fileRate = workbookRate;
+  let rate = fileRate;
   let packs = [];
   let baseItems = {};
   let catalogue = new Map();
@@ -223,8 +222,8 @@
   }
 
   function estimateCell(value, format) {
-    const cell = priceCell(value === null ? '—' : format(value) + ' (est.)');
-    cell.classList.toggle('price-estimate', value !== null);
+    const cell = priceCell(format(value) + ' (est.)');
+    cell.classList.add('price-estimate');
     return cell;
   }
 
@@ -252,13 +251,13 @@
       }
 
       const inGems = entry.type === 'gems';
-      const gems = inGems ? entry.value : directRate > 0 ? entry.value / directRate : null;
+      const gems = inGems ? entry.value : entry.value / workbookRate;
       const thb = value => formatThb(value) + ' THB';
-      const estimatedThb = gemRate => estimateCell(gems === null || !gemRate ? null : gems * gemRate, thb);
+      const estimatedThb = gemRate => estimateCell(gems * gemRate, thb);
       const amountCell = inGems ? priceCell(number.format(gems), entry.note)
         : estimateCell(gems, value => number.format(Math.round(value)));
-      const directCell = inGems ? estimatedThb(directRate) : priceCell(thb(entry.value), entry.note);
-      tr.append(amountCell, directCell, estimatedThb(medianRate), estimatedThb(rate));
+      const referenceCell = inGems ? estimatedThb(workbookRate) : priceCell(thb(entry.value), entry.note);
+      tr.append(amountCell, referenceCell, estimatedThb(rate));
 
       if (entry.local) {
         const remove = element('button', 'Remove');
@@ -272,7 +271,7 @@
           render();
           setStatus('add-status', 'Removed the local price from ' + (row.names[0] ?? row.id) + '.', false);
         });
-        (inGems ? amountCell : directCell).append(remove);
+        (inGems ? amountCell : referenceCell).append(remove);
       }
       return tr;
     });
@@ -329,7 +328,7 @@
     return {
       updated: new Date().toISOString().slice(0, 10),
       currency: 'THB',
-      forceGem: { median: medianRate, rate, ...(packs.length ? { packs } : {}) },
+      forceGem: { median: workbookRate, rate, ...(packs.length ? { packs } : {}) },
       items,
     };
   }
@@ -494,24 +493,21 @@
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const data = await response.json();
 
-      medianRate = Number(data?.forceGem?.median) || 0;
-      fileRate = Number(data?.forceGem?.rate) || 0.0044;
+      const storedWorkbookRate = Number(data?.forceGem?.median);
+      if (Number.isFinite(storedWorkbookRate) && storedWorkbookRate > 0) workbookRate = storedWorkbookRate;
+      const storedDefaultRate = Number(data?.forceGem?.rate);
+      fileRate = Number.isFinite(storedDefaultRate) && storedDefaultRate > 0 ? storedDefaultRate : workbookRate;
       const savedRate = Number(readStored(RATE_KEY));
       rate = Number.isFinite(savedRate) && savedRate > 0 ? savedRate : fileRate;
       baseItems = data?.items && typeof data.items === 'object' ? data.items : {};
 
-      $('median-rate').value = medianRate.toFixed(4);
+      $('median-rate').value = workbookRate.toFixed(4);
       rateInput.value = rate.toFixed(4);
 
       packs = Array.isArray(data?.forceGem?.packs) ? data.forceGem.packs.filter(pack =>
         Number(pack.thb) > 0 && Number(pack.gems) > 0) : [];
       const packRates = packs.map(pack => Number(pack.thb) / Number(pack.gems));
-      directRate = packRates.length ? Math.min(...packRates) : 0;
-      $('direct-rate').value = directRate ? rateFormat.format(directRate) : '—';
-      $('pack-note').textContent = packs.length
-        ? 'Direct packs: ' + packs.map(pack => money.format(Number(pack.thb)) + ' THB for '
-          + number.format(Number(pack.gems)) + ' gems (' + rateFormat.format(Number(pack.thb) / Number(pack.gems)) + '/gem)').join(' · ')
-        : 'No direct force gem pack is listed in prices.json, so direct prices stay at 0.';
+      $('direct-rate').value = packRates.length ? rateFormat.format(Math.min(...packRates)) : '—';
 
       await loadScript('../item-checker/catalog.js');
       const catalog = globalThis.cabalItemCatalog;
