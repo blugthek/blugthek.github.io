@@ -1,0 +1,20 @@
+.rk-home .dashboard-heading { padding-block: 3.5rem 1rem; }
+.rk-workspace { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1rem; align-items: start; }
+.rk-workspace #rk-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rk-wide { grid-column: 1 / -1; }
+.rk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .8rem; }
+.rk-split { justify-content: space-between; margin-bottom: .85rem; }
+.rk-output textarea { display: block; margin-block: .6rem; tab-size: 4; }
+.rk-detail { margin-top: .8rem; }
+.rk-detail textarea, #rk-form textarea { display: block; margin-top: .25rem; }
+#rk-enrich summary { color: var(--text); font-weight: 650; }
+.rk-monster { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin: 0 0 .65rem; padding: .7rem; border: 1px solid var(--border); border-radius: .55rem; min-width: 0; }
+.rk-monster legend { color: var(--accent-soft); padding-inline: .25rem; }
+.rk-monster button { justify-self: start; }
+.rk-danger, .rk-error { color: var(--error); }
+.rk-danger { border-color: #9b5551; }
+.rk-dialog { width: min(32rem, calc(100% - 2rem)); color: var(--text); }
+.rk-dialog::backdrop { background: #000a; }
+.rk-audit-table td:first-child { width: auto; white-space: nowrap; }
+.rk-audit-table td:last-child { white-space: nowrap; }
+@media (max-width: 760px) { .rk-workspace { grid-template-columns: minmax(0, 1fr); } }

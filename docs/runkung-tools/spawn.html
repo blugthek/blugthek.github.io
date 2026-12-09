@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monster &amp; Wave Planner | RunKung Tools</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./runkung.css">
+  <script defer src="./engine.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body data-runkung="spawn">
+  <header class="site-header"><div class="wrap topbar">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>RunKung Tools</a>
+    <nav class="top-links" aria-label="RunKung tools"><a href="./query.html">SQL Generator</a><a class="current-page" aria-current="page" href="./spawn.html">Monster &amp; Wave</a><a href="./audit.html">Audit &amp; Settings</a><a href="../../">All tools</a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="dashboard-heading"><div><h1>Monster &amp; Wave Planner</h1><p class="lead">Calculate interval and daily wave spawns over an event window.</p></div></div>
+    <section class="tool-section rk-workspace" aria-label="Spawn workspace">
+      <form class="panel" id="rk-form">
+        <div class="field-grid">
+          <label>Event start<input type="datetime-local" name="start" required></label>
+          <label>Event end (exclusive)<input type="datetime-local" name="end" required></label>
+        </div>
+        <p id="rk-timezone" class="hint"></p>
+        <div id="rk-monsters"></div>
+        <div class="rk-actions"><button id="rk-add-monster" type="button" disabled>Add monster</button><button class="primary" id="rk-run" type="submit" disabled>Calculate spawns</button></div>
+      </form>
+      <section class="panel rk-output" aria-labelledby="output-title">
+        <h2 id="output-title">Spawn summary</h2>
+        <textarea id="rk-result" aria-label="Calculated spawn summary" rows="18" readonly spellcheck="false"></textarea>
+        <div class="rk-actions"><button type="button" id="rk-copy" disabled>Copy for Excel</button><span id="rk-status" class="hint" role="status"></span></div>
+      </section>
+    </section>
+  </main>
+  <footer class="wrap site-footer"><a href="./">RunKung Tools</a></footer>
+</body>
+</html>

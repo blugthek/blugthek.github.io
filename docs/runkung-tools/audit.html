@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Audit &amp; Settings | RunKung Tools</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./runkung.css">
+  <script defer src="./engine.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body data-runkung="audit">
+  <header class="site-header"><div class="wrap topbar">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>RunKung Tools</a>
+    <nav class="top-links" aria-label="RunKung tools"><a href="./query.html">SQL Generator</a><a href="./spawn.html">Monster &amp; Wave</a><a class="current-page" aria-current="page" href="./audit.html">Audit &amp; Settings</a><a href="../../">All tools</a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="dashboard-heading"><div><h1>Local Audit &amp; Settings</h1><p class="lead">Review the latest 100 actions and manage this browser’s RunKung Tools data.</p></div></div>
+    <section class="tool-section panel">
+      <div class="rk-actions rk-split"><h2>Audit history</h2><button type="button" id="rk-clear" class="rk-danger" disabled>Clear local data</button></div>
+      <div id="rk-audit" class="table-wrap"></div>
+      <p id="rk-audit-status" class="hint" role="status"></p>
+    </section>
+    <section class="tool-section panel">
+      <h2>Tool configuration</h2>
+      <p class="section-caption">Edit server names, log codes, field mappings, and spawn defaults as JSON.</p>
+      <form id="rk-config-form">
+        <textarea id="rk-config" aria-label="Tool configuration JSON" rows="14" required spellcheck="false"></textarea>
+        <div class="rk-actions"><button class="primary" id="rk-config-save" disabled>Save settings</button><button type="button" id="rk-config-reset" disabled>Load defaults into editor</button><span id="rk-config-status" class="hint" role="status"></span></div>
+      </form>
+    </section>
+    <dialog id="rk-clear-dialog" class="panel rk-dialog" aria-labelledby="rk-clear-title">
+      <form method="dialog">
+        <h2 id="rk-clear-title">Clear RunKung Tools data?</h2>
+        <p>This removes saved drafts, custom settings, and audit history from this browser.</p>
+        <div class="rk-actions"><button value="cancel" autofocus>Cancel</button><button class="rk-danger" value="clear">Clear RunKung Tools data</button></div>
+      </form>
+    </dialog>
+  </main>
+  <footer class="wrap site-footer"><a href="./">RunKung Tools</a></footer>
+</body>
+</html>

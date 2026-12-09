@@ -1,0 +1,28 @@
+{
+  "servers": ["SERVER01", "SERVER03"],
+  "logCodes": { "items": 5149, "dungeons": 6163, "drops": 5191, "randomCost": 12860, "randomReward": 51989 },
+  "logFields": { "dungeon": "vari02", "monster": "vari01", "kind": "vari02", "option": "vari03", "costPool": "vari03", "rewardPool": "vari07", "currency": "vari05", "openCount": "vari04", "cost": "vari06" },
+  "resdb": {
+    "prefix": "RES_",
+    "schema": "dbo",
+    "alzTable": "cabal_user_alz_sum_table",
+    "inventory": [
+      { "label": "Mail", "table": "SPLIT_mail_table", "owner": "character" },
+      { "label": "AgentShop", "table": "SPLIT_AGENTSHOP_TABLE", "owner": "account" },
+      { "label": "BikeInven", "table": "SPLIT_BIKEINVENTORY_TABLE", "owner": "character" },
+      { "label": "Equipment", "table": "SPLIT_EQUIPMENT_TABLE", "owner": "character" },
+      { "label": "Guild", "table": "SPLIT_GUILD_WAREHOUSE_TABLE", "owner": "none" },
+      { "label": "Inven", "table": "SPLIT_INVENTORY_TABLE", "owner": "character" },
+      { "label": "WareHouse", "table": "SPLIT_WAREHOUSE_TABLE", "owner": "account" }
+    ]
+  },
+  "combat": {
+    "database": "Event", "schema": "dbo", "styles": "cabal_resdb_combat_battleStyle_select",
+    "nationsProcedure": "cabal_resdb_combat_select", "nations": [1, 2]
+  },
+  "spawn": {
+    "offsetMinutes": 420,
+    "channelCount": 35,
+    "channelGroups": { "Trade": "1-4", "War": "5-8", "Normal": "9-12, 21-26", "Premium": "13-20, 27-30", "Extra": "31-35" }
+  }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL Generator | RunKung Tools</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./runkung.css">
+  <script defer src="../modules/lazy-loader.js"></script>
+  <script defer src="../item-checker/bulk-rewards.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body data-runkung="query">
+  <header class="site-header"><div class="wrap topbar">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>RunKung Tools</a>
+    <nav class="top-links" aria-label="RunKung tools"><a class="current-page" aria-current="page" href="./query.html">SQL Generator</a><a href="./spawn.html">Monster &amp; Wave</a><a href="./audit.html">Audit &amp; Settings</a><a href="../../">All tools</a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="dashboard-heading"><div><h1>SQL Generator</h1><p class="lead">Build SQL for your log or reporting client and copy it when it’s ready.</p></div></div>
+    <section class="tool-section rk-workspace" aria-label="Query workspace">
+      <form class="panel" id="rk-form">
+        <label>Report<select id="rk-mode" required></select></label>
+        <p id="rk-description" class="hint"></p>
+        <div id="rk-fields" class="field-grid"></div>
+        <button type="submit" class="primary" id="rk-run" disabled>Generate SQL</button>
+      </form>
+      <section class="panel rk-output" aria-labelledby="output-title">
+        <h2 id="output-title">SQL output</h2>
+        <textarea id="rk-result" aria-label="Generated SQL" rows="18" readonly spellcheck="false"></textarea>
+        <div class="rk-actions"><button type="button" id="rk-copy" disabled>Copy SQL</button><span id="rk-status" class="hint" role="status"></span></div>
+      </section>
+    </section>
+    <details class="tool-section panel" id="rk-enrich">
+      <summary>Add item names to pasted query results</summary>
+      <form id="rk-name-form" class="rk-detail">
+        <label>Paste TSV or CSV with an ItemIndex column<textarea id="rk-name-input" rows="5" required spellcheck="false"></textarea></label>
+        <button type="submit">Add names</button>
+        <textarea id="rk-name-output" aria-label="Results with item names" rows="5" readonly spellcheck="false"></textarea>
+        <div class="rk-actions"><button type="button" id="rk-name-copy" disabled>Copy for Excel</button><span id="rk-name-status" class="hint" role="status"></span></div>
+      </form>
+    </details>
+  </main>
+  <footer class="wrap site-footer"><a href="./">RunKung Tools</a></footer>
+</body>
+</html>
