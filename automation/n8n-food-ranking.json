@@ -1,0 +1,141 @@
+{
+  "name": "AI Food Assistant — Ari top 3",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "schedule-1",
+      "name": "Every day 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.N8N_SHEET_CSV_URL }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "http-sheet-1",
+      "name": "Read clean_data as CSV",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "/* n8n Code node — mode: Run Once for All Items\n   Input : the previous HTTP Request node returned the published Google Sheet as CSV text\n           in items[0].json (n8n wraps a text response in { data: \"...CSV...\" }).\n   Output: the top 3 shops, one item each, ready to post to a webhook.\n   The scoring rules are the same as docs/ai-food-assistant/index.html and tools/food-rank.js. */\n\nconst first = $input.first().json;\nconst text = first.data || first.body || \"\";\n\n/* CSV parser: handles quoted cells, commas and newlines inside quotes */\nfunction parseCsv(t) {\n  if (t.charCodeAt(0) === 0xFEFF) t = t.slice(1);\n  const rows = [];\n  let row = [], field = \"\", quoted = false;\n  for (let i = 0; i < t.length; i++) {\n    const c = t[i];\n    if (quoted) {\n      if (c === '\"' && t[i + 1] === '\"') { field += '\"'; i++; }\n      else if (c === '\"') quoted = false;\n      else field += c;\n    } else if (c === '\"') quoted = true;\n    else if (c === ',') { row.push(field); field = \"\"; }\n    else if (c === '\\n') { row.push(field.replace(/\\r$/, \"\")); rows.push(row); row = []; field = \"\"; }\n    else field += c;\n  }\n  if (field.length || row.length) { row.push(field.replace(/\\r$/, \"\")); rows.push(row); }\n  const head = rows.shift().map(h => h.trim());\n  return rows.filter(r => r.length > 1).map(r => {\n    const o = {};\n    head.forEach((h, i) => (o[h] = r[i] === undefined ? \"\" : r[i]));\n    return o;\n  });\n}\n\nconst W = { rating: 25, group: 20, price: 15, travel: 15, complete: 15, unique: 10 };\nconst clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));\nconst num = v => (v === \"\" || v == null ? null : Number(v));\n\nfunction ratingScore(rating, reviews) {\n  if (!rating || !reviews) return 0;\n  return clamp((rating - 3.5) / 1.5 * 100, 0, 100) * 0.6 + clamp(reviews / 2000, 0, 1) * 100 * 0.4;\n}\nfunction priceScore(p) {\n  if (p == null) return 60;\n  if (p >= 250 && p <= 650) return 100;\n  if ((p >= 150 && p < 250) || (p > 650 && p <= 900)) return 85;\n  return 55;\n}\nfunction travelScore(w) {\n  if (w == null) return 70;\n  if (w <= 3) return 100;\n  if (w <= 6) return 90;\n  if (w <= 10) return 80;\n  return 60;\n}\nfunction completeScore(r) {\n  const f = [r.food_type, r.price_thb_per_person, r.rating, r.review_count, r.hours,\n             r.group_fit_note, r.soi, r.source_url, r.price_note, r.name];\n  return f.filter(v => v !== \"\" && v != null).length / 10 * 100;\n}\n\nconst scored = parseCsv(text).map(r => {\n  const sc = {\n    rating: ratingScore(num(r.rating), num(r.review_count)),\n    group: num(r.group_score) == null ? 60 : num(r.group_score),\n    price: priceScore(num(r.price_thb_per_person)),\n    travel: travelScore(num(r.walk_min_from_bts)),\n    complete: completeScore(r),\n    unique: num(r.unique_score) == null ? 55 : num(r.unique_score)\n  };\n  sc.total = sc.rating * W.rating / 100 + sc.group * W.group / 100 + sc.price * W.price / 100 +\n             sc.travel * W.travel / 100 + sc.complete * W.complete / 100 + sc.unique * W.unique / 100;\n  return { r, sc, included: r.dinner_ok === \"yes\" };\n});\n\nreturn scored\n  .filter(x => x.included)\n  .sort((a, b) => b.sc.total - a.sc.total)\n  .slice(0, 3)\n  .map((x, i) => ({\n    json: {\n      rank: i + 1,\n      shop_id: x.r.shop_id,\n      name: x.r.name,\n      food_type: x.r.food_type,\n      price_thb_per_person: x.r.price_thb_per_person,\n      total_100: Number(x.sc.total.toFixed(1)),\n      group_note: x.r.group_fit_note,\n      source_url: x.r.source_url,\n      message: `${i + 1}. ${x.r.name} — ${x.sc.total.toFixed(1)}/100 · ${x.r.food_type} · ${x.r.price_thb_per_person} บาท/คน`\n    }\n  }));\n"
+      },
+      "id": "code-score-1",
+      "name": "Score shops (100 points)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.N8N_RESULT_WEBHOOK }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "http-post-1",
+      "name": "Post top 3 to webhook (optional)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "id": "done-1",
+      "name": "Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every day 09:00": {
+      "main": [
+        [
+          {
+            "node": "Read clean_data as CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read clean_data as CSV": {
+      "main": [
+        [
+          {
+            "node": "Score shops (100 points)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score shops (100 points)": {
+      "main": [
+        [
+          {
+            "node": "Post top 3 to webhook (optional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post top 3 to webhook (optional)": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

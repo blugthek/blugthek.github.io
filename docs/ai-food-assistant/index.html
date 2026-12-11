@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Food Assistant — ร้านอาหารอารีย์ สำหรับทีม 8–12 คน</title>
+<style>
+  :root{
+    --ink:#1c1b19; --muted:#5d5a53; --line:#e3ded4; --bg:#fbfaf6; --card:#fff;
+    --accent:#b4460f; --accent-soft:#fdf0e7; --good:#1d6b3f; --warn:#8a5a00; --bad:#8a2b1f;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans Thai","Sarabun","Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.6; font-size:16px;
+  }
+  h1,h2,h3,h4{line-height:1.25; margin:0 0 .4em}
+  h1{font-size:clamp(1.7rem,4.4vw,2.7rem); letter-spacing:-.5px}
+  h2{font-size:clamp(1.25rem,2.6vw,1.6rem)}
+  h3{font-size:1.05rem}
+  p{margin:0 0 .9em}
+  a{color:var(--accent); text-decoration-thickness:1px; text-underline-offset:2px}
+  a:hover{text-decoration-thickness:2px}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 20px}
+  .eyebrow{font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); font-weight:700; margin:0 0 .6em}
+
+  /* Header */
+  .site-head{background:linear-gradient(160deg,#1f1c18,#3a2a1e 60%,#5a3216); color:#fff; padding:44px 0 36px}
+  .site-head .wrap{display:grid; gap:22px}
+  .site-head p{color:#e8dccf}
+  .site-head .lead{max-width:62ch; font-size:1.02rem}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); color:#fff;
+    padding:5px 11px; border-radius:999px; font-size:.82rem}
+  .chip b{font-weight:700}
+  .nav{display:flex; flex-wrap:wrap; gap:6px; border-top:1px solid rgba(255,255,255,.18); padding-top:16px}
+  .nav a{color:#f3e7da; font-size:.86rem; padding:4px 0; margin-right:14px; text-decoration:none; border-bottom:1px solid transparent}
+  .nav a:hover{border-bottom-color:#f3e7da}
+
+  main{padding:34px 0 60px}
+  section{margin:0 0 40px; scroll-margin-top:16px}
+  .sec-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:14px}
+  .sec-head .num{font-size:.8rem; font-weight:700; color:#fff; background:var(--accent); border-radius:8px; padding:2px 8px}
+  .sec-head p{color:var(--muted); margin:0; font-size:.92rem}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px}
+  .grid{display:grid; gap:14px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+
+  /* Objective + workflow */
+  .kpi{display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); margin-top:14px}
+  .kpi div{background:var(--accent-soft); border-radius:10px; padding:12px 14px}
+  .kpi dt{font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--warn); font-weight:700}
+  .kpi dd{margin:2px 0 0; font-weight:600}
+
+  ol.flow{list-style:none; counter-reset:step; margin:0; padding:0; display:grid; gap:10px}
+  ol.flow li{counter-increment:step; background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:13px 16px 13px 54px; position:relative}
+  ol.flow li::before{content:counter(step); position:absolute; left:14px; top:13px; width:26px; height:26px;
+    display:grid; place-items:center; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:.85rem}
+  ol.flow b{display:block}
+  ol.flow span{color:var(--muted); font-size:.9rem}
+  .state{float:right; font-size:.72rem; font-weight:700; padding:2px 8px; border-radius:999px; border:1px solid}
+  .state.done{color:var(--good); border-color:#b9dcc6; background:#eff8f2}
+  .state.part{color:var(--warn); border-color:#ecd9a8; background:#fdf6e6}
+  .state.todo{color:var(--bad); border-color:#e8c3ba; background:#fbeeeb}
+
+  /* Scoring table */
+  table{width:100%; border-collapse:collapse; font-size:.9rem}
+  .scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:12px; background:var(--card)}
+  th,td{padding:10px 12px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top}
+  th{background:#f4f1ea; font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:#55514a; white-space:nowrap; position:sticky; top:0; z-index:1}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover td{background:#fdfbf7}
+  td.num,th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+
+  /* Ranking */
+  .rank{display:grid; gap:12px}
+  .bar{background:#efeae0; border-radius:999px; height:7px; overflow:hidden; min-width:70px}
+  .bar i{display:block; height:100%; background:linear-gradient(90deg,#d97706,#b4460f)}
+  .total{font-weight:700; font-size:1rem}
+  .name{font-weight:700}
+  .name small{display:block; font-weight:400; color:var(--muted); font-size:.82rem}
+
+  /* Top 3 */
+  .pick{position:relative; border:1px solid var(--line); border-radius:16px; background:var(--card); padding:22px 20px 18px; display:flex; flex-direction:column; gap:10px}
+  .pick.first{border-color:#b4460f; box-shadow:0 10px 30px -18px rgba(180,70,15,.65)}
+  .pick .medal{position:absolute; top:-12px; left:18px; background:var(--accent); color:#fff; font-weight:700; font-size:.78rem;
+    padding:3px 10px; border-radius:999px; letter-spacing:.04em}
+  .pick h3{margin:4px 0 0; font-size:1.15rem}
+  .pick .sub{color:var(--muted); font-size:.85rem; margin:0}
+  .pick .score{font-size:2rem; font-weight:800; letter-spacing:-1px; color:var(--accent); line-height:1}
+  .pick .score small{font-size:.8rem; color:var(--muted); font-weight:500; letter-spacing:0}
+  .pill{display:inline-block; background:var(--accent-soft); color:#7a3208; border-radius:999px; padding:2px 9px; font-size:.76rem; font-weight:600; margin:0 4px 4px 0}
+  .pick dl{margin:0; display:grid; gap:8px}
+  .pick dt{font-size:.74rem; text-transform:uppercase; letter-spacing:.08em; color:var(--good); font-weight:700; margin:0}
+  .pick dt.risk{color:var(--bad)}
+  .pick dd{margin:0; font-size:.9rem}
+
+  /* Comparison */
+  .cmp{display:grid; gap:12px}
+  .cmp article{border:1px solid var(--line); border-radius:12px; background:var(--card); padding:16px 18px}
+  .cmp .cols{display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); margin-top:8px}
+  .cmp .plus,.cmp .minus{border-radius:10px; padding:10px 12px; font-size:.9rem}
+  .cmp .plus{background:#eff8f2; border:1px solid #cfe7d8}
+  .cmp .minus{background:#fbeeeb; border:1px solid #ecd2ca}
+  .cmp b{font-size:.74rem; text-transform:uppercase; letter-spacing:.08em; display:block; margin-bottom:3px}
+  .cmp .plus b{color:var(--good)} .cmp .minus b{color:var(--bad)}
+
+  .src{display:grid; gap:10px}
+  .src a{font-weight:600; word-break:break-word}
+
+  details{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 18px}
+  summary{cursor:pointer; font-weight:700}
+  details[open] summary{margin-bottom:12px}
+
+  .note{border-left:3px solid var(--warn); background:#fdf6e6; padding:12px 16px; border-radius:0 10px 10px 0; font-size:.9rem}
+  .ref{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px}
+  .ref h3{margin-top:18px} .ref h3:first-child{margin-top:0}
+  footer{border-top:1px solid var(--line); padding:22px 0 40px; color:var(--muted); font-size:.84rem}
+
+  @media (max-width:640px){
+    body{font-size:15px}
+    .site-head{padding:32px 0 26px}
+    th,td{padding:8px 9px; font-size:.84rem}
+    .card{padding:16px}
+    .state{float:none; display:inline-block; margin-top:6px}
+  }
+  /* ---------- v2 look: warm dashboard ---------- */
+  :root{ --sh:0 1px 0 rgba(28,27,25,.04), 0 24px 48px -40px rgba(28,27,25,.5) }
+  body{
+    background:
+      radial-gradient(1100px 520px at 6% -14%, #fdf1dd 0%, rgba(253,241,221,0) 62%),
+      radial-gradient(900px 480px at 100% 0%, #f5ebdc 0%, rgba(245,235,220,0) 58%),
+      var(--bg);
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:linear-gradient(rgba(28,27,25,.05) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(28,27,25,.05) 1px, transparent 1px);
+    background-size:34px 34px;
+    -webkit-mask-image:radial-gradient(130% 75% at 50% 0%, #000 25%, transparent 80%);
+            mask-image:radial-gradient(130% 75% at 50% 0%, #000 25%, transparent 80%);
+  }
+  header, main, footer{position:relative; z-index:1}
+
+  .site-head{background:transparent; color:var(--ink); padding:0}
+  .site-head .wrap{padding-top:24px; display:block; gap:0}
+  .hero{
+    position:relative; overflow:hidden; color:#fdf8ef;
+    background:linear-gradient(158deg,#241d17 0%,#3b2416 52%,#5c3215 100%);
+    border-radius:26px; padding:clamp(24px,3.6vw,44px);
+    box-shadow:0 50px 90px -70px rgba(58,36,23,.95), inset 0 1px 0 rgba(255,255,255,.13);
+  }
+  .hero::after{
+    content:""; position:absolute; width:560px; height:560px; right:-170px; top:-250px;
+    background:radial-gradient(closest-side, rgba(255,178,88,.36), transparent);
+  }
+  .hero > *{position:relative}
+  .hero .eyebrow{color:#f4b874; font-size:.72rem; letter-spacing:.2em}
+  .hero h1{font-size:clamp(1.85rem,4.5vw,3rem); letter-spacing:-1px; margin:.1em 0 .4em}
+  .hero .h1-sub{display:block; font-size:.62em; letter-spacing:-.3px; color:#f7d3a6; font-weight:600; margin-top:.15em}
+  .hero .lead{color:#ecdccb; max-width:64ch; margin-bottom:22px}
+
+  .hero-stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0 0 20px;
+    border:1px solid rgba(255,255,255,.16); border-radius:16px; background:rgba(255,255,255,.055); overflow:hidden}
+  .hero-stats div{padding:14px 16px; border-left:1px solid rgba(255,255,255,.12)}
+  .hero-stats div:first-child{border-left:0}
+  .hero-num{display:block; font-size:1.55rem; font-weight:800; letter-spacing:-.8px; color:#fff; font-variant-numeric:tabular-nums; line-height:1.1}
+  .hero-lab{display:block; margin-top:3px; font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:#ecd0b3}
+
+  .hero .chip{background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.2)}
+  .hero .nav{border-top:1px solid rgba(255,255,255,.16); padding-top:16px; gap:8px; margin-top:18px;
+    flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:2px}
+  .hero .nav::-webkit-scrollbar{display:none}
+  .hero .nav a{flex:0 0 auto}
+  .hero .nav a{color:#f6e3cd; font-size:.82rem; padding:6px 13px; margin:0;
+    border:1px solid rgba(255,255,255,.18); border-radius:999px; background:rgba(255,255,255,.04)}
+  .hero .nav a:hover{background:rgba(255,255,255,.15); border-color:rgba(255,255,255,.42)}
+
+  main{padding:44px 0 70px}
+  section{margin-bottom:50px}
+  .sec-head{align-items:center; gap:14px; margin-bottom:18px}
+  .sec-head .num{width:34px; height:30px; display:grid; place-items:center; border-radius:9px;
+    background:#241d17; color:#f7c48a; font-size:.8rem; letter-spacing:.02em}
+  .sec-head h2{margin:0; font-size:clamp(1.2rem,2.4vw,1.5rem); letter-spacing:-.3px}
+  .sec-head p{margin:0; color:var(--muted); font-size:.9rem}
+  .sec-head::after{content:""; flex:1 1 60px; height:1px; background:linear-gradient(90deg,var(--line),transparent)}
+
+  .card, .ref{background:linear-gradient(#fffefb,#fffdf8); border:1px solid var(--line);
+    border-radius:16px; padding:22px; box-shadow:var(--sh)}
+  .card p, .ref p{max-width:74ch}
+  .kpi div{background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px}
+  .kpi dd{font-size:1.12rem; font-weight:700; letter-spacing:-.3px}
+  ol.flow li{border-radius:14px; box-shadow:var(--sh); transition:transform .15s ease, box-shadow .15s ease}
+  ol.flow li:hover{transform:translateY(-1px)}
+  ol.flow b{font-size:.98rem}
+
+  .scroll{border-radius:16px; box-shadow:var(--sh); border-color:var(--line)}
+  th{background:#f6f1e6; color:#6b6558; font-size:.72rem; letter-spacing:.09em; padding:11px 14px}
+  td{padding:12px 14px}
+  tbody tr:nth-child(even) td{background:#fdfbf5}
+  tbody tr:hover td{background:#fff8ec}
+  .rk{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:8px;
+    background:#f1eadb; color:#4b4438; font-weight:700; font-size:.85rem; font-variant-numeric:tabular-nums}
+  tbody tr:nth-child(1) .rk{background:#241d17; color:#f7c48a}
+  tbody tr:nth-child(2) .rk{background:#5a3115; color:#ffd9ad}
+  tbody tr:nth-child(3) .rk{background:#8a5a2b; color:#fff3e2}
+  table{min-width:720px}
+  #top10 table{min-width:1000px; font-size:.86rem}
+  #all table{min-width:1060px}
+  #top10 th, #top10 td{padding:10px 11px}
+  #top10 td:nth-child(4){width:150px}
+  #top10 td:nth-child(4) small{display:block; max-width:180px}
+  #top10 td:nth-child(9){min-width:180px}
+  /* narrow screens: hide the group and walk columns so the table does not scroll */
+  @media (max-width:1100px){
+    #top10 table{min-width:0}
+    #top10 th:nth-child(6), #top10 td:nth-child(6),
+    #top10 th:nth-child(7), #top10 td:nth-child(7){display:none}
+    #top10 td:nth-child(2){min-width:170px}
+    #top10 td:nth-child(9){min-width:120px}
+  }
+  #all td:nth-child(2){min-width:190px}
+  .score-cell b{font-size:1.06rem; letter-spacing:-.4px}
+  .bar{height:6px; margin-top:6px; min-width:58px}
+  .bar i{background:linear-gradient(90deg,#f0a44a,#b8460f)}
+
+  .pick{border-radius:18px; padding:26px 22px 20px; box-shadow:var(--sh);
+    transition:transform .15s ease, box-shadow .15s ease}
+  .pick:hover{transform:translateY(-2px); box-shadow:0 20px 40px -30px rgba(28,27,25,.6)}
+  .pick-head{display:flex; gap:16px; align-items:flex-start; margin-bottom:12px}
+  .pick-head h3{margin:2px 0 4px; font-size:1.1rem}
+  .pick.first{background:linear-gradient(158deg,#241d17,#482914); border-color:#4a2a15; color:#fdf6ec;
+    box-shadow:0 34px 64px -46px rgba(58,36,23,.95)}
+  .pick.first h3, .pick.first .score{color:#fff}
+  .pick.first .sub, .pick.first dd, .pick.first .ev{color:#ecd6bf}
+  .pick.first dt{color:#9fd8b6}
+  .pick.first dt.risk{color:#f3a795}
+  .pick.first .pill{background:rgba(255,255,255,.1); color:#fbe6cf; border:1px solid rgba(255,255,255,.18)}
+  .ring{--v:0; width:82px; height:82px; flex:0 0 82px; border-radius:50%; display:grid; place-items:center;
+    background:conic-gradient(var(--accent) calc(var(--v)*1%), rgba(28,27,25,.1) 0); position:relative}
+  .ring::after{content:""; position:absolute; inset:7px; border-radius:50%; background:#fffefb}
+  .ring span{position:relative; z-index:1; font-weight:800; font-size:1.02rem; letter-spacing:-.5px; color:var(--accent); font-variant-numeric:tabular-nums}
+  .pick.first .ring{background:conic-gradient(#f7c48a calc(var(--v)*1%), rgba(255,255,255,.16) 0)}
+  .pick.first .ring::after{background:#2c2018}
+  .pick.first .ring span{color:#f7c48a}
+  .pick .ev{margin:0; font-size:.82rem; color:var(--muted)}
+
+  .cmp article{border-radius:16px; padding:18px 20px; box-shadow:var(--sh)}
+  .cmp h3{display:flex; align-items:center; gap:10px; margin:0 0 10px}
+  .cmp h3 small{margin-left:auto}
+  .cmp .plus{background:#f1f9f4; border-color:#cfe7d8; border-radius:12px}
+  .cmp .minus{background:#fdf0ec; border-color:#ecd2ca; border-radius:12px}
+
+  details{border-radius:16px; box-shadow:var(--sh); padding:16px 20px}
+  summary{display:flex; align-items:center; gap:10px}
+  summary::before{content:"▸"; color:var(--accent); font-size:.9rem; transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+
+  footer{border-top:1px solid var(--line); padding:26px 0 44px}
+
+  @media (max-width:700px){
+    .hero-stats{grid-template-columns:repeat(2,1fr)}
+    .hero-stats div:nth-child(3){border-left:0}
+    .hero-stats div:nth-child(n+3){border-top:1px solid rgba(255,255,255,.12)}
+    .sec-head::after{display:none}
+    .pick-head{flex-direction:column; gap:12px}
+    .ring{width:70px; height:70px; flex-basis:70px}
+  }
+
+  @media print{
+    body{background:#fff} .nav{display:none} .pick.first{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+   <div class="hero">
+    <p class="eyebrow">AI Workflow · Exam Project</p>
+    <h1>AI Food Assistant<br><span class="h1-sub">ร้านอาหารอารีย์ สำหรับมื้อทีม 8–12 คน</span></h1>
+    <p class="lead">หน้าเว็บสรุปผล: เก็บข้อมูลร้านจริง 2 แหล่ง ให้คะแนน 100 คะแนนตามแบบที่กำหนด แล้วจัดอันดับ 10 ร้าน พร้อมแนะนำ 3 ร้านที่ทีมควรเลือก</p>
+    <div class="hero-stats" aria-label="Key numbers">
+      <div><span class="hero-num" id="countShops">0</span><span class="hero-lab">ร้านในชุดข้อมูล</span></div>
+      <div><span class="hero-num">2</span><span class="hero-lab">แหล่งข้อมูล</span></div>
+      <div><span class="hero-num" id="statTop">—</span><span class="hero-lab">คะแนนสูงสุด</span></div>
+      <div><span class="hero-num">8–12</span><span class="hero-lab">ขนาดทีม</span></div>
+    </div>
+    <div class="chips">
+      <span class="chip">พื้นที่ <b>อารีย์ (BTS อารีย์)</b></span>
+      <span class="chip">วันที่ <b>11 ธันวาคม 2026</b></span>
+      <span class="chip">งบเป้าหมาย <b>250–650 บาท/คน</b></span>
+      <span class="chip">มื้อเย็น <b>หลังเลิกงาน</b></span>
+    </div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#objective">เป้าหมาย</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#tools">เครื่องมือ</a>
+      <a href="#sources">แหล่งข้อมูล</a>
+      <a href="#scoring">เกณฑ์คะแนน</a>
+      <a href="#top10">Top 10</a>
+      <a href="#top3">Top 3</a>
+      <a href="#compare">เปรียบเทียบ</a>
+      <a href="#reflection">Reflection</a>
+    </nav>
+   </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="objective">
+    <div class="sec-head"><span class="num">01</span><h2>เป้าหมาย (Objective)</h2><p>ปัญหา · คำถามที่ต้องตอบ · เกณฑ์ตัดสิน</p></div>
+    <div class="card">
+      <p><strong>สถานการณ์:</strong> ทีม 8–12 คนต้องกินมื้อเย็นด้วยกันหลังเลิกงาน ในย่านอารีย์ การเลือกด้วยความรู้สึกทำให้เถียงกันนาน และบางร้านรับกลุ่มไม่ได้จริง</p>
+      <p><strong>คำถามที่ต้องตอบ:</strong> ถ้าทีมต้องเลือกร้าน 1–3 ร้านในย่านอารีย์ ร้านไหนเหมาะที่สุด และเพราะอะไร</p>
+      <p><strong>เกณฑ์ตัดสิน:</strong> ใช้คะแนน 100 คะแนน 6 หมวดตามที่โจทย์กำหนด (คุณภาพรีวิว, ความเหมาะกับกลุ่ม, ราคา, การเดินทาง, ความครบของข้อมูล, ความพิเศษ) โดยไม่เปลี่ยนน้ำหนัก</p>
+      <p><strong>ตัวกรองขั้นต้น:</strong> ต้องอยู่ในย่านอารีย์ · ต้องนั่งกลุ่ม 8 คนขึ้นไปได้ · ต้องเปิดมื้อเย็น · ต้องมีลิงก์แหล่งข้อมูลที่เปิดตรวจได้</p>
+      <dl class="kpi">
+        <div><dt>ขนาดทีม</dt><dd>8–12 คน</dd></div>
+        <div><dt>มื้อ</dt><dd>เย็น หลังเลิกงาน</dd></div>
+        <div><dt>งบเป้าหมาย</dt><dd>250–650 บาท/คน</dd></div>
+        <div><dt>ร้านที่เก็บ</dt><dd><span id="countShops2">0</span> ร้าน</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="workflow">
+    <div class="sec-head"><span class="num">02</span><h2>ภาพรวม Workflow</h2><p>7 ขั้นตอน จากโจทย์ถึงหน้าเว็บ</p></div>
+    <ol class="flow">
+      <li><span class="state done">เสร็จ</span><b>1. ตั้งโจทย์</b><span>เลือกย่านอารีย์ กำหนดทีม 8–12 คน งบ 250–650 บาท/คน และตัวกรองร้าน</span></li>
+      <li><span class="state done">เสร็จ</span><b>2. เก็บข้อมูล 2 แหล่ง</b><span>Bangkok Foodie (Ari guide) + Wongnai (รายการร้านอารีย์) → ได้ข้อมูล <span class="n-shops">0</span> ร้าน พร้อมคะแนนและจำนวนรีวิว</span></li>
+      <li><span class="state part">บางส่วน</span><b>3. เก็บลง Google Sheets</b><span>ไฟล์ CSV 3 ชุดพร้อม import (raw_data / clean_data / scoring) — ยังไม่มีลิงก์ Sheet</span></li>
+      <li><span class="state done">เสร็จ</span><b>4. จัดระเบียบข้อมูล</b><span>รวมชื่อไทย–อังกฤษ, แปลงราคาเป็นตัวเลขต่อคน, จัดหมวดอาหาร, เติมช่องที่ขาดเป็น "ไม่มีข้อมูล" ไม่เดาค่า</span></li>
+      <li><span class="state done">เสร็จ</span><b>5. ให้คะแนน 100 คะแนน</b><span>คำนวณในหน้าเว็บด้วยกฎที่เขียนไว้ชัดเจนทุกหมวด (ดูข้อ 05)</span></li>
+      <li><span class="state part">บางส่วน</span><b>6. วิเคราะห์ + automation</b><span>วิเคราะห์และเขียนเหตุผลแล้ว · workflow n8n + สคริปต์รันบนเซิร์ฟเวอร์พร้อมแล้ว รอรันจริง</span></li>
+      <li><span class="state done">เสร็จ</span><b>7. หน้า HTML</b><span>ไฟล์เดียว เปิดใน browser ได้ ไม่ต้องติดตั้งอะไร</span></li>
+    </ol>
+  </section>
+
+  <section id="tools">
+    <div class="sec-head"><span class="num">03</span><h2>เครื่องมือที่ใช้ (Tools Used)</h2><p>ระบุเฉพาะที่ใช้จริง</p></div>
+    <div class="grid g4">
+      <div class="card"><h3>เก็บข้อมูล</h3><p style="margin:0">ค้นเว็บ + อ่านหน้าจริง (Bangkok Foodie, Wongnai) <br><small>ยังไม่ได้ใช้ Apify</small></p></div>
+      <div class="card"><h3>วิเคราะห์ / เขียน</h3><p style="margin:0">AI assistant ช่วยจัดหมวด เขียนกฎคะแนน และตรวจความสอดคล้องของตัวเลข</p></div>
+      <div class="card"><h3>คำนวณคะแนน</h3><p style="margin:0">JavaScript ในหน้านี้ สูตรเปิดอ่านได้ทั้งหมด</p></div>
+      <div class="card"><h3>หน้าเว็บ</h3><p style="margin:0">HTML + CSS + JS ไฟล์เดียว ไม่มี dependency</p></div>
+    </div>
+    <p class="note" style="margin-top:14px"><strong>สถานะที่ยังขาด:</strong> export จาก Apify · ลิงก์ Google Sheets (ไฟล์ CSV พร้อมแล้ว) · การรัน n8n จริง (ไฟล์ workflow พร้อม import แต่ยังไม่เคยรัน) — ต้องทำก่อนส่งงาน</p>
+  </section>
+
+  <section id="sources">
+    <div class="sec-head"><span class="num">04</span><h2>แหล่งข้อมูล (Data Sources)</h2><p>2 แหล่ง เปิดตรวจย้อนกลับได้</p></div>
+    <div class="grid g2">
+      <div class="card src">
+        <h3>1. Bangkok Foodie — Ari Restaurants</h3>
+        <p style="margin:0">9 ร้าน พร้อมคะแนน Google, จำนวนรีวิว, ช่วงราคา, ซอย, เวลาเปิดปิด และที่จอดรถ · อัปเดต 23 ต.ค. 2026</p>
+        <a href="https://bangkokfoodie.com/en/ari-restaurants/" target="_blank" rel="noopener">bangkokfoodie.com/en/ari-restaurants/</a>
+      </div>
+      <div class="card src">
+        <h3>2. Wongnai — 30 ร้านอาหารอารีย์</h3>
+        <p style="margin:0">คะแนน Wongnai, จำนวนรีวิว, ช่วงราคา (฿ ถึง ฿฿฿฿฿) และหมวดอาหารของแต่ละร้าน</p>
+        <a href="https://www.wongnai.com/listings/good-restaurants-at-aree" target="_blank" rel="noopener">wongnai.com/listings/good-restaurants-at-aree</a>
+      </div>
+      <div class="card src">
+        <h3>3. ข้อมูลเสริม (ราคา/เวลาเปิดปิด)</h3>
+        <p style="margin:0">Nestopa (ราคาต่อหัว, เวลาเปิดปิด), Ryoii (บุฟเฟ่ต์ 555 / 699+), BKKMENU (Kinlenn)</p>
+        <a href="https://nestopa.com/th/articles/bts-ari-restaurant-guide" target="_blank" rel="noopener">nestopa.com/th/articles/bts-ari-restaurant-guide</a>
+      </div>
+      <div class="card src">
+        <h3>วิธีใช้ข้อมูล</h3>
+        <p style="margin:0">คะแนนและจำนวนรีวิว berasalจากแพลตฟอร์มที่ระบุในตาราง (Google หรือ Wongnai) ไม่ได้ผสมกันเป็นค่าเดียว · ค่าเดินทางเป็นค่าประมาณจากซอย โดยใช้เวลาที่แหล่งข้อมูลระบุ (ซอยอารีย์ 1 ≈ 3 นาที, ซอยอารีย์ 5 ≈ 10 นาที)</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="scoring">
+    <div class="sec-head"><span class="num">05</span><h2>เกณฑ์การให้คะแนน (Scoring Criteria)</h2><p>100 คะแนน · น้ำหนักคงที่ตามโจทย์</p></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>หมวด</th><th class="num">น้ำหนัก</th><th>วิธีคิดคะแนน 0–100 ก่อนถ่วงน้ำหนัก</th></tr></thead>
+        <tbody>
+          <tr><td><b>Rating &amp; Review Quality</b><br><small>คุณภาพคะแนนและรีวิว</small></td><td class="num">25</td><td>60% จากคะแนนรีวิว: (rating − 3.5) ÷ 1.5 × 100 · 40% จากปริมาณรีวิว: min(รีวิว ÷ 2,000, 1) × 100 · ไม่มีคะแนน = 0</td></tr>
+          <tr><td><b>Group Suitability</b><br><small>ความเหมาะกับกลุ่ม</small></td><td class="num">20</td><td>100 = มีหลักฐานว่านั่ง 8–12 คนได้ (ห้องส่วนตัว โต๊ะใหญ่ บุฟเฟ่ต์มีเวลา) · 70–90 = ร้านใหญ่พอแต่ไม่มีข้อมูลชัด · 30–60 = ร้านเล็ก/คาเฟ่ ไม่มีข้อมูลกลุ่ม</td></tr>
+          <tr><td><b>Price Suitability</b><br><small>ความเหมาะของราคา</small></td><td class="num">15</td><td>100 = 250–650 บาท/คน (ช่วงงบทีม) · 85 = 150–249 หรือ 651–900 · 55 = ต่ำกว่า 150 หรือสูงกว่า 900 · ไม่มีข้อมูลราคา = 60</td></tr>
+          <tr><td><b>Travel Convenience</b><br><small>ความสะดวกการเดินทาง</small></td><td class="num">15</td><td>100 = เดิน ≤ 3 นาทีจาก BTS อารีย์ · 90 = 4–6 นาที · 80 = 7–10 นาที · 70 = ไม่ทราบซอย (ประมาณ) · 60 = ต้องนั่งรถ</td></tr>
+          <tr><td><b>Data Completeness</b><br><small>ความครบของข้อมูล</small></td><td class="num">15</td><td>นับ 10 ช่อง: ชื่อ, ประเภทอาหาร, ราคา, rating, จำนวนรีวิว, เวลาเปิดปิด, หมายเหตุกลุ่ม, ซอย, ลิงก์หลักฐาน, เหตุผล → เต็ม 10 ช่อง = 100</td></tr>
+          <tr><td><b>Uniqueness / Experience</b><br><small>ความพิเศษ/ประสบการณ์</small></td><td class="num">10</td><td>100 = มีรางวัลหรือประสบการณ์ที่หาร้านอื่นไม่ได้ · 60–85 = มีจุดเด่นเฉพาะ · 45–55 = ร้านทั่วไป</td></tr>
+          <tr><td><b>รวม</b></td><td class="num"><b>100</b></td><td>คะแนนรวม = Σ (คะแนนหมวด × น้ำหนัก ÷ 100)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:12px">ช่องที่ไม่มีข้อมูลจะถูกนับเป็น "ขาด" ในหมวดความครบของข้อมูล ไม่มีการเดาค่า และร้านที่ไม่พบคะแนนรีวิวจะได้ 0 ในหมวดคุณภาพรีวิว</p>
+  </section>
+
+  <section id="top10">
+    <div class="sec-head"><span class="num">06</span><h2>Top 10 Ranking</h2><p>เรียงตามคะแนนรวม · ลิงก์หลักฐานทุกแถว</p></div>
+    <p class="note" style="margin-bottom:12px"><strong>ตัดออก 5 ร้าน</strong> ที่ไม่ผ่านตัวกรองขั้นต้น: คาเฟ่ที่ไม่มีมื้อเย็น (Nana, Porcupine), ร้านที่เปิดเฉพาะเที่ยง (บ้านพึงชม), ร้านที่เล็กเกิน 10 คน (Poet House, Wraptor) — ยังอยู่ในชุดข้อมูลที่ข้อ 09 พร้อมเหตุผล</p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="num">#</th><th>ร้าน</th><th>ประเภท</th><th class="num">ราคา/คน</th>
+            <th>รีวิว</th><th class="num">กลุ่ม</th><th class="num">เดิน</th><th class="num">รวม</th><th>เหตุผลสั้น</th><th>หลักฐาน</th>
+          </tr>
+        </thead>
+        <tbody id="rankRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="top3">
+    <div class="sec-head"><span class="num">07</span><h2>Top 3 Recommendation</h2><p>ใช้ตัดสินใจได้ทันที · พร้อมข้อควรระวัง</p></div>
+    <div class="grid g3" id="top3Cards"></div>
+  </section>
+
+  <section id="compare">
+    <div class="sec-head"><span class="num">08</span><h2>Restaurant Comparison</h2><p>จุดเด่น เทียบกับ ข้อควรระวัง ของร้านเด่น</p></div>
+    <div class="cmp" id="cmp"></div>
+  </section>
+
+  <section id="all">
+    <div class="sec-head"><span class="num">09</span><h2>ร้านทั้งหมดในชุดข้อมูล</h2><p><span class="n-shops">0</span> ร้าน · เพื่อให้ตรวจย้อนกลับได้</p></div>
+    <details>
+      <summary>เปิดตารางร้านทั้งหมด พร้อมคะแนนย่อย</summary>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th class="num">#</th><th>ร้าน</th><th>ประเภท</th><th class="num">ราคา</th><th>รีวิว</th>
+            <th class="num">รีวิว 25</th><th class="num">กลุ่ม 20</th><th class="num">ราคา 15</th><th class="num">เดิน 15</th><th class="num">ครบ 15</th><th class="num">พิเศษ 10</th><th class="num">รวม</th></tr>
+          </thead>
+          <tbody id="allRows"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section id="reflection">
+    <div class="sec-head"><span class="num">10</span><h2>Reflection</h2><p>ทำอะไร ทำได้ดี ติดตรงไหน และจะแก้อะไร</p></div>
+    <div class="ref">
+      <h3>ขั้นตอนที่ทำจริง</h3>
+      <p>เริ่มจากอ่านโจทย์ทั้ง 7 แท็บ แล้วเลือกย่านอารีย์เพราะมีร้านเยอะและอยู่ติด BTS จากนั้นเก็บรายชื่อร้านจาก 2 แหล่ง คือคู่มือ Ari ของ Bangkok Foodie และรายการ 30 ร้านของ Wongnai แล้วรวมร้านที่ซ้ำกันให้เหลือหนึ่งแถวต่อร้าน หลังจากนั้นเขียนกฎคะแนนให้เป็นสูตรที่ตรวจได้ทุกขั้น และให้ AI ช่วยเขียนเหตุผลของแต่ละร้าน</p>
+      <h3>จุดที่ทำได้ดี</h3>
+      <p>กฎคะแนนเขียนเป็นสูตรชัดเจนทุกหมวด ทำให้เปิดดูได้ว่าคะแนนมาจากไหน ไม่ใช่ความรู้สึก และไม่มีการเดาข้อมูลที่ขาด — ช่องที่ไม่มีข้อมูลถูกนับเป็นข้อมูลขาดและลดคะแนนจริง</p>
+      <h3>จุดที่ติดปัญหา และวิธีแก้</h3>
+      <p>คะแนนของร้านเดียวกันไม่เท่ากันระหว่าง Google และ Wongnai (เช่น Ongtong 4.3 บน Google แต่ 3.9 บน Wongnai) จึงเลือกใช้แหล่งเดียวต่อร้านและระบุแหล่งกำกับทุกแถว แทนการเฉลี่ยซึ่งจะกลายเป็นตัวเลขที่ตรวจไม่ได้</p>
+      <p>เวลาเปิดปิดของหลายร้านขัดกันเอง (Sasori Chu, Lucky’s Hungry) จึงเขียนเตือนไว้ในช่องข้อควรระวังและไม่ใช้เวลาที่ขัดกันเป็นเหตุผลหลักในการจัดอันดับ</p>
+      <p>ข้อมูลจำนวนโต๊ะและห้องส่วนตัวแทบไม่มีในแหล่งสาธารณะ หมวดความเหมาะกับกลุ่มจึงอิงหลักฐานที่มีจริง (ห้องส่วนตัว บุฟเฟ่ต์มีเพดานเวลา ร้านใหญ่) และติดป้ายว่าเป็นการประเมิน</p>
+      <h3>ข้อจำกัดของงานรอบนี้</h3>
+      <p>ยังไม่ได้ต่อ Apify, Google Sheets และ n8n ตามข้อ 3 และ 6 ของโจทย์ ข้อมูลจึงยังไม่ใช่ raw dataset ที่ export ออกมาเป็นไฟล์ และยังไม่มีหลักฐาน automation</p>
+      <h3>จะปรับปรุงอะไรในงานชิ้นหน้า</h3>
+      <p>จะเก็บ raw data ผ่าน Apify ตั้งแต่ต้นและเก็บลง Sheet ก่อนสรุปผล เพื่อให้ decimal ของราคาและจำนวนรีวิวตรงกับวันที่เก็บจริง และจะใช้ n8n ให้ดึงข้อมูลใหม่ทุกสัปดาห์แทนการเก็บมือ</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <p><strong>AI Food Assistant</strong> · ย่านอารีย์ · จัดทำ 11 ธันวาคม 2026 · หน้าเว็บไฟล์เดียว (HTML/CSS/JS)</p>
+  <p>ยังไม่ได้ทำ: Apify export · ลิงก์ Google Sheets · การรัน n8n จริง</p>
+  <p>ไฟล์ประกอบ: <code>data/raw_data.csv</code> · <code>data/clean_data.csv</code> · <code>data/scoring.csv</code> · <code>prompt-history.md</code> · <code>automation/n8n-food-ranking.json</code></p>
+</footer>
+
+<script>
+/* ---------- Data ----------
+   price = ราคาประมาณต่อคน (บาท) จากแหล่งที่ระบุใน ev
+   walk  = นาทีเดินจาก BTS อารีย์ (ค่าประมาณจากซอย; null = ไม่ทราบ)
+   group / unique = คะแนน 0-100 พร้อมเหตุผลจากหลักฐาน
+   ev    = ลิงก์หลักฐาน
+------------------------------------------------------------ */
+const SHOPS = [
+  { n:"Kopihub Prime Ari", th:"โกปี๊ฮับ ไพรม์ อารีย์", type:"จีน · ติ่มซำ", soi:"ซอยอารีย์ 2",
+    price:350, priceNote:"ติ่มซำ 25–30 บาท/ชิ้น · บักกุ๊ดเต๋หม้อดิน 249", rating:4.8, reviews:3461, src:"Google",
+    hours:"ถึง 21:00 · เสาร์–อาทิตย์เปิด 07:00", walk:5,
+    group:95, groupNote:"สองชั้น มีห้องส่วนตัว และที่จอดรถของร้าน",
+    unique:80, uniqueNote:"ติ่มซำหาดใหญ่ · รีวิวมากที่สุดในอารีย์",
+    why:"คะแนนสูงสุดและรีวิวมากสุดในย่าน มีห้องส่วนตัวและที่จอดรถ",
+    watch:"ปิด 21:00 · ต้องจองผ่าน LINE คิวยาว",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/r/kopihap-phrai-ari/"]] },
+
+  { n:"Lay Lao Ari", th:"เล ลาว สาขาอารีย์", type:"อีสาน · ไทย", soi:"พหลโยธิน 7 (ปากซอยอารีย์)",
+    price:375, priceNote:"ส้มตำหลวงพระบาง 115++ บาท", rating:4.5, reviews:2603, src:"Google",
+    hours:"ทุกวัน ถึง 22:00", walk:3,
+    group:90, groupNote:"ห้องอีสานใหญ่ โต๊ะยาว นั่งกลุ่มได้",
+    unique:85, uniqueNote:"อดีต Bib Gourmand (2019) · อีสาน + ซีฟู้ดหัวหิน",
+    why:"ห้องใหญ่ เปิดถึง 22:00 ราคากลาง และมีรางวัล Michelin ในอดีต",
+    watch:"เสียงดัง · ค่าบริการ · เมนูซีฟู้ดดันราคาต่อหัวขึ้น",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/r/lay-lao/"]] },
+
+  { n:"Seinikuten อารีย์", th:"เซนิกุเทน อารีย์", type:"ญี่ปุ่น · ปิ้งย่างบุฟเฟ่ต์", soi:"พหลโยธิน 7",
+    price:749, priceNote:"บุฟเฟ่ต์ 699+/799+ · 54 เมนู · 2 ชั่วโมง", rating:4.0, reviews:84, src:"Wongnai",
+    hours:"ทุกวัน 12:00–22:00", walk:4,
+    group:95, groupNote:"บุฟเฟ่ต์มีเพดาน 2 ชั่วโมง โต๊ะใหญ่ จองกลุ่มได้",
+    unique:70, uniqueNote:"ปิ้งย่างสไตล์โอซาก้า + ซาซิมิ",
+    why:"ราคาต่อหัวชัด จ่ายครั้งเดียวจบ และมีเวลา 2 ชั่วโมงเต็ม",
+    watch:"จำกัด 2 ชั่วโมง · รีวิวน้อย (84) · ราคาสูงกว่าช่วงงบ",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/221451Ff-seinikuten-%E0%B8%AD%E0%B8%B2%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B9%8C"],["Ryoii","https://www.ryoiireview.com/article/ari-bts-buffet"]] },
+
+  { n:"Lucky's Hungry HAUS Ari", th:"ลัคกี้ส์ ฮังกรี HAUS", type:"อเมริกัน · ไทย", soi:"ซอยอารีย์ 3 (HAUS อารีย์)",
+    price:375, priceNote:"ข้าวผัดอเมริกัน 229 บาท (2024)", rating:4.7, reviews:1555, src:"Google",
+    hours:"แหล่งข้อมูลให้เวลาไม่ตรงกัน — โทรก่อนไป", walk:6,
+    group:75, groupNote:"โซน HAUS อารีย์ สั่งอาหารข้ามร้านได้",
+    unique:70, uniqueNote:"ข้าวผัดอเมริกันจานยักษ์",
+    why:"คะแนนสูง รีวิวเกิน 1,500 และสั่งอาหารหลายร้านในโซนเดียว",
+    watch:"เวลาเปิดปิดไม่ชัด · อาหารหนัก · ไม่ใช่ร้านไทยดั้งเดิม",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/r/lucky-s-hungry-haus/"]] },
+
+  { n:"Sasori Chu", th:"ซาโซริ ชู", type:"อิซากายะ · บราซิล", soi:"ซอยอารีย์ 4 (117/1)",
+    price:900, priceNote:"ปิคันญา 990 บาท (จานแชร์ 2 คน)", rating:4.4, reviews:153, src:"Google",
+    hours:"18:00–เที่ยงคืน · วันปิดไม่ตรงกันระหว่างแหล่งข้อมูล", walk:8,
+    group:70, groupNote:"บ้านสองชั้น ชั้นบนนั่งพื้น",
+    unique:90, uniqueNote:"ชูรัสโก้ย่างถ่าน เสิร์ฟตัดถึงโต๊ะ",
+    why:"ประสบการณ์ต่างจากร้านอื่น เหมาะมื้อฉลองของทีม",
+    watch:"ราคาต่อหัวสูง · รีวิว 153 · วันปิดไม่ชัด",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/r/sasori-chu/"],["Ryoii","https://www.ryoiireview.com/article/goodfood-aree-bts"]] },
+
+  { n:"เหลาเหลา อารีย์", th:"Lhao Lhao อารีย์", type:"จีนแต้จิ๋ว · ซีฟู้ด", soi:"พหลโยธิน ใกล้ปากซอย 7",
+    price:750, priceNote:"ข้าวต้มแต้จิ๋ว · ราคาระดับ ฿฿฿฿", rating:4.0, reviews:218, src:"Wongnai",
+    hours:"15:00–03:00", walk:3,
+    group:80, groupNote:"ร้านใหญ่ โต๊ะกลมจีน",
+    unique:75, uniqueNote:"เปิดตั้งแต่ปี 1980 · เปิดดึกถึงตี 3",
+    why:"เปิดดึก ร้านใหญ่ และเดินจาก BTS ไม่ถึง 5 นาที",
+    watch:"ราคาสูง · อาหารจีนแต้จิ๋วไม่ถูกปากทุกคน",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/lhao-lhao"]] },
+
+  { n:"JOHA Korean Restaurant", th:"โจฮา", type:"เกาหลี", soi:"พหลโยธิน 7",
+    price:375, priceNote:"ราคาระดับ ฿฿฿ (Wongnai)", rating:4.1, reviews:179, src:"Wongnai",
+    hours:null, walk:4,
+    group:75, groupNote:"ขยายร้านใหม่ นั่งกลุ่มได้",
+    unique:65, uniqueNote:"ร้านเกาหลีรุ่นเก่าของย่าน",
+    why:"ร้านเกาหลีรุ่นเก่า เมนูแชร์ได้ ราคากลาง",
+    watch:"ไม่มีเวลาเปิดปิดในแหล่งข้อมูล · ต้องโทรจอง",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/363877Jh-joha-korean-restaurant"]] },
+
+  { n:"ธานี ข้าวหมูแดง–หมูกรอบ", th:"ธานี ข้าวหมูแดง", type:"จานเดียว · หมูแดง", soi:"ปากซอยราชครู (พหลโยธิน 5)",
+    price:75, priceNote:"ข้าวหมูแดง–หมูกรอบ ระดับ ฿", rating:3.7, reviews:230, src:"Wongnai",
+    hours:null, walk:7,
+    group:90, groupNote:"ห้องแอร์ โต๊ะเยอะ รองรับหลายกลุ่ม (รีวิว Wongnai)",
+    unique:50, uniqueNote:"ร้านหมูแดงรุ่นเก่า",
+    why:"ถูกที่สุด นั่งกลุ่มได้ แต่คะแนนรีวิวต่ำ",
+    watch:"ราคาต่ำกว่างบทีมมาก · ไม่ใช่ร้านมื้อเย็นสังสรรค์",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/10445nQ-%E0%B8%98%E0%B8%B2%E0%B8%99%E0%B8%B5-%E0%B8%82%E0%B9%89%E0%B8%B2%E0%B8%A7%E0%B8%AB%E0%B8%A1%E0%B8%B9%E0%B9%81%E0%B8%94%E0%B8%87-%E0%B8%AB%E0%B8%A1%E0%B8%B9%E0%B8%81%E0%B8%A3%E0%B8%AD%E0%B8%9A-%E0%B8%AD%E0%B8%B2%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B9%8C-ari"]] },
+
+  { n:"SOUSAKU อารีย์", th:"โซซาคุ อารีย์", type:"ญี่ปุ่น · ชาบู", soi:"ซอยอารีย์",
+    price:750, priceNote:"ราคาระดับ ฿฿฿฿", rating:4.1, reviews:274, src:"Wongnai",
+    hours:null, walk:null,
+    group:75, groupNote:"ชาบู โต๊ะกลุ่ม · ที่จอดรถมีน้อย",
+    unique:80, uniqueNote:"Sashimi Icedome · User's Choice 7 ปี",
+    why:"ชาบูซุปสูตรเฉพาะ และมีจุดเด่นด้านการนำเสนอ",
+    watch:"ไม่มีข้อมูลซอยและเวลาเปิดปิด · ที่จอดรถน้อย",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/sousaku"]] },
+
+  { n:"Kinlenn Eatery & Play Ari", th:"กินเล่น อารีย์", type:"นานาชาติ · ครอบครัว", soi:"พหลโยธิน 330 (BTS อารีย์ ทางออก 2)",
+    price:750, priceNote:"501–1,000 บาท/คน", rating:null, reviews:null, src:null,
+    hours:"ทุกวัน 11:00–22:00", walk:4,
+    group:90, groupNote:"พื้นที่กว้าง มีโซนเล่น เหมาะกลุ่มใหญ่",
+    unique:70, uniqueNote:"รวมหลายภูมิภาคไว้ในที่เดียว",
+    why:"พื้นที่กว้างและเปิดถึง 22:00 เหมาะทั้งทีมที่มีเด็กมาด้วย",
+    watch:"ไม่มีคะแนนรีวิวในแหล่งข้อมูล · ราคาสูง",
+    ev:[["BKKMENU","https://www.bkkmenu.com/eat/we-recommend/kinlenn-eatery-play-ari.html"]] },
+
+  { n:"Holic Mookata", th:"ฮอลิค หมูกระทะ", type:"หมูกระทะบุฟเฟ่ต์", soi:"ซอยอารีย์ 1–2",
+    price:555, priceNote:"บุฟเฟ่ต์ 555 NET · 2 ชั่วโมง", rating:null, reviews:null, src:null,
+    hours:"ทุกวัน 16:00–00:00", walk:5,
+    group:90, groupNote:"บุฟเฟ่ต์ 2 ชั่วโมง เข้าได้ทั้งซอย 1 และ 2",
+    unique:65, uniqueNote:"หมูกระทะ + ซาซิมิ ในราคาเดียว",
+    why:"ราคาเดียวจบ 555 NET และมีเวลา 2 ชั่วโมง",
+    watch:"ไม่มีคะแนนรีวิว · กลิ่นและควันในร้าน",
+    ev:[["Ryoii","https://www.ryoiireview.com/article/ari-bts-buffet"]] },
+
+  { n:"Ongtong Khao Soi Ari", th:"อองตอง ข้าวซอย", type:"ไทยเหนือ · ข้าวซอย", soi:"พหลโยธิน 7 (เลข 31)",
+    price:75, priceNote:"ข้าวซอยไก่ 69 บาท", rating:4.3, reviews:1920, src:"Google",
+    hours:"ทุกวัน 09:00–20:30", walk:4,
+    group:55, groupNote:"ร้านตึกแถวเล็ก ไม่มีข้อมูลห้องส่วนตัว",
+    unique:80, uniqueNote:"Bib Gourmand 4 ปีซ้อน (Wongnai) · ข้าวซอยเชียงใหม่",
+    why:"ข้าวซอยอร่อย ราคาถูก เปิดถึง 20:30",
+    watch:"ที่เล็ก โต๊ะไม่พอสำหรับ 10 คน · งบต่ำกว่างบทีม",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/r/ongtongkhaosoi-ari/"],["Nestopa","https://nestopa.com/th/articles/bts-ari-restaurant-guide"]] },
+
+  { n:"Salt", th:"ซอลท์", type:"ฟิวชัน · อิตาเลียน", soi:"อารีย์ (ไม่ระบุซอย)",
+    price:750, priceNote:"รีวิวระบุว่าราคาค่อนข้างสูง (฿฿฿฿)", rating:3.7, reviews:105, src:"Wongnai",
+    hours:null, walk:null,
+    group:75, groupNote:"รีวิวบอกว่าเหมาะนั่งกับเพื่อน",
+    unique:60, uniqueNote:"พิซซ่า 4 ชีส · บรรยากาศดี",
+    why:"บรรยากาศดี รีวิวบอกว่าเหมาะมากับเพื่อน",
+    watch:"คะแนน 3.7 · ไม่มีข้อมูลซอยและเวลาเปิดปิด",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/9300Hf-salt"]] },
+
+  { n:"คั่วกลิ้ง+ผักสด ราชครู", th:"คั่วกลิ้ง+ผักสด", type:"ไทยใต้", soi:"ซอยราชครู",
+    price:750, priceNote:"ราคาระดับ ฿฿฿฿", rating:4.0, reviews:124, src:"Wongnai",
+    hours:null, walk:7,
+    group:65, groupNote:"ร้านนั่งในซอย ไม่มีข้อมูลโต๊ะใหญ่",
+    unique:65, uniqueNote:"แกงใต้รสจัด ผักสดเต็มโต๊ะ",
+    why:"อาหารใต้รสจัด ต่างจากร้านไทยทั่วไปในย่าน",
+    watch:"รสเผ็ดมาก · รีวิว 124 · ราคาสูง",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/198952Ig-%E0%B8%84%E0%B8%B1%E0%B9%88%E0%B8%A7%E0%B8%81%E0%B8%A5%E0%B8%B4%E0%B9%89%E0%B8%87-%E0%B8%9C%E0%B8%B1%E0%B8%81%E0%B8%AA%E0%B8%94-%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%84%E0%B8%A3%E0%B8%B9"]] },
+
+  { n:"Cast Iron Burgerhaus", th:"แคสต์ไอรอน เบอร์เกอร์เฮาส์", type:"เบอร์เกอร์ · ผับ", soi:"อารีย์ (ไม่ระบุซอย)",
+    price:375, priceNote:"ราคาระดับ ฿฿฿", rating:4.3, reviews:163, src:"Wongnai",
+    hours:null, walk:null,
+    group:65, groupNote:"เบอร์เกอร์/ผับ สั่งแชร์ได้",
+    unique:60, uniqueNote:"เบอร์เกอร์ + คราฟต์เบียร์",
+    why:"คะแนน 4.3 ในหมวดเบอร์เกอร์/ผับ",
+    watch:"ไม่มีข้อมูลซอยและเวลาเปิดปิด · อาหารจานเดียว",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/298212nu-cast-iron-burgerhaus"]] },
+
+  { n:"แม่ยุ้ย ซอยราชครู", th:"แม่ยุ้ย", type:"ไทย · เบเกอรี", soi:"ซอยราชครู",
+    price:375, priceNote:"ราคาระดับ ฿฿฿", rating:3.7, reviews:167, src:"Wongnai",
+    hours:null, walk:7,
+    group:70, groupNote:"ร้านบ้านในซอย มีโต๊ะหลายชุด",
+    unique:60, uniqueNote:"อาหารไทย + เบเกอรี",
+    why:"เมนูไทยหลากหลายในซอยราชครู",
+    watch:"คะแนน 3.7 · ไม่มีเวลาเปิดปิดในแหล่งข้อมูล",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/122069jN-%E0%B9%81%E0%B8%A1%E0%B9%88%E0%B8%A2%E0%B8%B8%E0%B9%89%E0%B8%A2-%E0%B8%8B%E0%B8%AD%E0%B8%A2%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%84%E0%B8%A3%E0%B8%B9"]] },
+
+  { n:"สวนกุหลาบ ซอยอารีย์", th:"สวนกุหลาบ", type:"ไทย", soi:"ซอยอารีย์",
+    price:375, priceNote:"ราคาระดับ ฿฿฿", rating:3.6, reviews:95, src:"Wongnai",
+    hours:null, walk:5,
+    group:70, groupNote:"ร้านสวน โต๊ะกว้าง",
+    unique:60, uniqueNote:"นั่งในสวน กลางย่านอารีย์",
+    why:"นั่งในสวน บรรยากาศต่างจากร้านตึกแถว",
+    watch:"คะแนนต่ำสุดในกลุ่ม 3.6 · รีวิว 95",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/2795oU-%E0%B8%AA%E0%B8%A7%E0%B8%99%E0%B8%81%E0%B8%B8%E0%B8%AB%E0%B8%A5%E0%B8%B2%E0%B8%9A-%E0%B8%8B%E0%B8%AD%E0%B8%A2%E0%B8%AD%E0%B8%B2%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B9%8C"]] },
+
+  { n:"บ้านพึงชม", th:"บ้านพึงชม", type:"ไทย", soi:"พหลโยธิน 7 (เลข 38)",
+    price:175, priceNote:"ราคาระดับ ฿฿", rating:4.0, reviews:238, src:"Wongnai",
+    hours:"เที่ยงเท่านั้น · ปิดวันอาทิตย์", walk:3,
+    group:45, groupNote:"ร้านบ้าน เปิดเฉพาะมื้อเที่ยง",
+    unique:65, uniqueNote:"ร้านครอบครัวรุ่นเก่า",
+    why:"ร้านครอบครัวรุ่นเก่า ใกล้ออก BTS",
+    watch:"ไม่เปิดมื้อเย็น · ปิดวันอาทิตย์",
+    out:"เปิดเฉพาะมื้อเที่ยง ปิดวันอาทิตย์",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/ari-restaurants/"]] },
+
+  { n:"โอฮาชิ ข้าวหน้าหมูย่างถ่าน", th:"โอฮาชิ", type:"ญี่ปุ่น · ข้าวหน้า", soi:"อารีย์ (ไม่ระบุซอย)",
+    price:175, priceNote:"ราคาระดับ ฿฿", rating:4.3, reviews:171, src:"Wongnai",
+    hours:null, walk:null,
+    group:60, groupNote:"ไม่มีข้อมูลโต๊ะกลุ่ม",
+    unique:55, uniqueNote:"ข้าวหน้าหมูย่างถ่าน",
+    why:"คะแนน 4.3 ราคาต่ำ เหมาะมื้อเที่ยงของทีม",
+    watch:"จานเดี่ยว ไม่เหมาะมื้อเย็นสังสรรค์",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/434825St-%E0%B9%82%E0%B8%AD%E0%B8%AE%E0%B8%B2%E0%B8%8A%E0%B8%B4-%E0%B8%82%E0%B9%89%E0%B8%B2%E0%B8%A7%E0%B8%AB%E0%B8%99%E0%B9%89%E0%B8%B2%E0%B8%AB%E0%B8%A1%E0%B8%B9%E0%B8%A2%E0%B9%88%E0%B8%B2%E0%B8%87%E0%B8%96%E0%B9%88%E0%B8%B2%E0%B8%99-%E0%B8%AD%E0%B8%B2%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B9%8C"]] },
+
+  { n:"JIM's Burgers & Beers", th:"จิมส์ เบอร์เกอร์", type:"เบอร์เกอร์ · ฟาสต์ฟู้ด", soi:"อารีย์ (ไม่ระบุซอย)",
+    price:375, priceNote:"ราคาระดับ ฿฿฿", rating:3.9, reviews:167, src:"Wongnai",
+    hours:null, walk:null,
+    group:65, groupNote:"เบอร์เกอร์/เบียร์ สั่งแชร์ได้",
+    unique:50, uniqueNote:"ร้านเบอร์เกอร์ทั่วไป",
+    why:"เบอร์เกอร์และเบียร์ ราคากลาง",
+    watch:"คะแนน 3.9 · ไม่มีข้อมูลเวลาเปิดปิด",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/166733pw"]] },
+
+  { n:"Hanazen", th:"ฮานาเซ็น", type:"ญี่ปุ่น", soi:"อารีย์ (ไม่ระบุซอย)",
+    price:750, priceNote:"ราคาระดับ ฿฿฿฿", rating:4.4, reviews:77, src:"Wongnai",
+    hours:null, walk:null,
+    group:55, groupNote:"ไม่มีข้อมูลโต๊ะกลุ่ม",
+    unique:65, uniqueNote:"คะแนนสูง 4.4 แต่รีวิวน้อย",
+    why:"คะแนน 4.4 สูงที่สุดกลุ่มญี่ปุ่นนั่งในร้าน",
+    watch:"รีวิว 77 · ไม่มีข้อมูลกลุ่มและเวลาเปิดปิด",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/187608Pt-hanazen"]] },
+
+  { n:"Wraptor อารีย์", th:"แรปเตอร์", type:"เม็กซิกัน · คาเฟ่", soi:"อารีย์ (ไม่ระบุซอย)",
+    price:375, priceNote:"ราคาระดับ ฿฿฿", rating:4.0, reviews:74, src:"Wongnai",
+    hours:null, walk:null,
+    group:45, groupNote:"ร้านเล็กมาก (รีวิวระบุ)",
+    unique:60, uniqueNote:"เม็กซิกันในย่านอารีย์",
+    why:"เม็กซิกันเป็นทางเลือกที่ต่างจากร้านในย่าน",
+    watch:"ร้านเล็กมาก ไม่นั่ง 10 คนได้ · ที่จอดรถยาก",
+    out:"ร้านเล็กมาก นั่ง 10 คนไม่ได้",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/311241YB-wraptor-%E0%B8%AD%E0%B8%B2%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B9%8C"]] },
+
+  { n:"Kensaku", th:"เคนซาคุ", type:"ซูชิ · ญี่ปุ่น", soi:"อารีย์ (ไม่ระบุซอย)",
+    price:1250, priceNote:"ราคาระดับ ฿฿฿฿฿", rating:4.0, reviews:74, src:"Wongnai",
+    hours:null, walk:null,
+    group:50, groupNote:"ซูชิเคาน์เตอร์ ไม่มีข้อมูลโต๊ะกลุ่ม",
+    unique:65, uniqueNote:"ข้าวหน้าปลาไหลย่าง ต้องสั่งล่วงหน้า",
+    why:"ซูชิและปลาไหลย่าง ระดับราคาสูง",
+    watch:"ราคาสูงสุดในชุด · ไม่เหมาะทีม 10 คน",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/242142co-kensaku"]] },
+
+  { n:"Diet Dips อารีย์", th:"ไดเอทดิปส์", type:"คลีน · สลัด", soi:"อารีย์ (ไม่ระบุซอย)",
+    price:375, priceNote:"ราคาระดับ ฿฿฿", rating:4.0, reviews:81, src:"Wongnai",
+    hours:null, walk:null,
+    group:55, groupNote:"ไม่มีข้อมูลโต๊ะกลุ่ม",
+    unique:45, uniqueNote:"ร้านคลีนทั่วไป",
+    why:"ตัวเลือกคลีน สำหรับทีมที่มีคนคุมอาหาร",
+    watch:"ไม่มีข้อมูลเวลาเปิดปิด · ไม่ใช่ร้านสังสรรค์",
+    ev:[["Wongnai","https://www.wongnai.com/restaurants/381433qd-diet-dips-%E0%B8%AD%E0%B8%B2%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B9%8C"]] },
+
+  { n:"Nana Coffee Roasters Ari", th:"นานา คอฟฟี่ โรสเตอร์", type:"คาเฟ่ · เบเกอรี", soi:"ซอยอารีย์ 4 (24/2)",
+    price:375, priceNote:"Ari Soi 4 ราคา 180 บาท", rating:4.4, reviews:3116, src:"Google",
+    hours:"เปิด 07:00 วันธรรมดา", walk:8,
+    group:30, groupNote:"คาเฟ่สวน ไม่ใช่ร้านมื้อเย็นกลุ่ม",
+    unique:60, uniqueNote:"คาเฟ่สวนที่สื่อต่างชาติเขียนถึง",
+    why:"คาเฟ่สวน รีวิวมากเป็นอันดับสองในย่าน",
+    watch:"ไม่เหมาะมื้อเย็นทีม · เมนูไม่ใช่กับข้าว",
+    out:"คาเฟ่ ไม่มีมื้อเย็นสำหรับทีม",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/r/nana-coffee-rottoe-ari/"]] },
+
+  { n:"Poet House Cafe", th:"โพเอทเฮาส์", type:"คาเฟ่ · พาสต้า", soi:"ซอยอารีย์ 5",
+    price:175, priceNote:"101–250 บาท/คน", rating:4.3, reviews:526, src:"Google",
+    hours:"พาสต้าถึง 20:00", walk:9,
+    group:35, groupNote:"บ้านเล็ก ห้องกระจก ไม่เหมาะ 10 คน",
+    unique:65, uniqueNote:"บ้านเก่าที่ปรับเป็นคาเฟ่",
+    why:"บ้านเก่าในซอย 5 เหมาะมื้อเล็ก",
+    watch:"ที่เล็ก · พาสต้าถึง 20:00 เท่านั้น",
+    out:"บ้านเล็ก นั่ง 10 คนไม่สะดวก",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/r/poet-house-cafe/"]] },
+
+  { n:"O'ganic Concept Ari", th:"โอแกนิค คอนเซ็ปต์", type:"สุขภาพ · ออร์แกนิก", soi:"ซอยอารีย์สัมพันธ์ 1",
+    price:null, priceNote:null, rating:4.8, reviews:437, src:"Google",
+    hours:"08:00–20:00", walk:9,
+    group:60, groupNote:"ไม่มีข้อมูลโต๊ะกลุ่ม",
+    unique:70, uniqueNote:"วัตถุดิบออร์แกนิกมาตรฐาน IFOAM",
+    why:"คะแนน 4.8 สูงที่สุดในย่าน และเป็นออร์แกนิกจริง",
+    watch:"ไม่มีข้อมูลราคา · ที่นั่งแบบร้านสุขภาพ",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/r/ganic-concept-ari/"]] },
+
+  { n:"Porcupine Cafe", th:"พอร์คิวไพน์", type:"คาเฟ่ · เค้ก", soi:"ซอยอารีย์ 4 (48)",
+    price:null, priceNote:null, rating:4.3, reviews:596, src:"Google",
+    hours:"อังคาร–อาทิตย์ 08:30–19:00", walk:8,
+    group:30, groupNote:"คาเฟ่เล็ก ไม่ใช่ร้านมื้อเย็นกลุ่ม",
+    unique:55, uniqueNote:"เค้กอบเองรุ่นเก่า",
+    why:"เค้กอบเองและกาแฟในซอย 4",
+    watch:"ไม่มีข้อมูลราคา · ปิด 19:00 · ไม่มีมื้อหลัก",
+    out:"คาเฟ่ ปิด 19:00 ไม่มีมื้อเย็น",
+    ev:[["Bangkok Foodie","https://bangkokfoodie.com/en/r/porcupine-cafe/"]] }
+];
+
+/* ---------- Scoring model (น้ำหนักคงที่ 25/20/15/15/15/10) ---------- */
+const W = { rating:25, group:20, price:15, travel:15, complete:15, unique:10 };
+const clamp = (v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+
+function ratingScore(s){
+  if(!s.rating || !s.reviews) return 0;
+  const q = clamp((s.rating - 3.5)/1.5*100, 0, 100);
+  const v = clamp(s.reviews/2000, 0, 1)*100;
+  return q*0.6 + v*0.4;
+}
+function priceScore(p){
+  if(p == null) return 60;
+  if(p >= 250 && p <= 650) return 100;
+  if((p >= 150 && p < 250) || (p > 650 && p <= 900)) return 85;
+  return 55;
+}
+function travelScore(w){
+  if(w == null) return 70;
+  if(w <= 3) return 100;
+  if(w <= 6) return 90;
+  if(w <= 10) return 80;
+  return 60;
+}
+function completeScore(s){
+  const f = [s.type, s.price, s.rating, s.reviews, s.hours, s.groupNote, s.soi, s.ev && s.ev.length, s.priceNote, s.why];
+  return f.filter(Boolean).length / 10 * 100;
+}
+function scoreOf(s){
+  const r = ratingScore(s), g = s.group, p = priceScore(s.price),
+        t = travelScore(s.walk), c = completeScore(s), u = s.unique;
+  const total = r*W.rating/100 + g*W.group/100 + p*W.price/100 + t*W.travel/100 + c*W.complete/100 + u*W.unique/100;
+  return { rating:r, group:g, price:p, travel:t, complete:c, unique:u, total };
+}
+
+const ROWS = SHOPS.map(s => ({ s, sc: scoreOf(s) })).sort((a,b)=> b.sc.total - a.sc.total);
+const RANKED = ROWS.filter(r => !r.s.out); // ผ่านเงื่อนไขขั้นต้น: เปิดมื้อเย็น และอยู่กลุ่มได้
+const f1 = n => n.toFixed(1);
+const baht = p => p == null ? "—" : "฿" + p.toLocaleString("en-US");
+const stars = s => s.rating == null ? "—" : s.rating.toFixed(1) + " · " + s.reviews.toLocaleString("en-US");
+const evLinks = s => s.ev.map(([label,url]) =>
+  '<a href="' + url + '" target="_blank" rel="noopener">' + label + '</a>').join(" · ");
+
+/* ---------- Render: Top 10 ---------- */
+document.getElementById("rankRows").innerHTML = RANKED.slice(0,10).map(({s,sc},i)=>`
+  <tr>
+    <td class="num"><span class="rk">${i+1}</span></td>
+    <td class="name">${s.n}<small>${s.th} · ${s.soi}</small></td>
+    <td>${s.type}</td>
+    <td class="num">${baht(s.price)}<br><small>${s.priceNote || "—"}</small></td>
+    <td>${stars(s)}<br><small>${s.src || "ไม่มีคะแนน"}</small></td>
+    <td class="num">${s.group}</td>
+    <td class="num">${s.walk == null ? "—" : s.walk + " น."}</td>
+    <td class="num score-cell"><b class="total">${f1(sc.total)}</b><div class="bar"><i style="width:${sc.total}%"></i></div></td>
+    <td>${s.why}</td>
+    <td><small>${evLinks(s)}</small></td>
+  </tr>`).join("");
+
+/* ---------- Render: Top 3 cards ---------- */
+document.getElementById("top3Cards").innerHTML = RANKED.slice(0,3).map(({s,sc},i)=>`
+  <article class="pick ${i===0?"first":""}">
+    <span class="medal">อันดับ ${i+1}</span>
+    <div class="pick-head">
+      <div class="ring" style="--v:${sc.total}"><span>${f1(sc.total)}</span></div>
+      <div>
+        <h3>${s.n}</h3>
+        <p class="sub">${s.th} · ${s.type}<br>${s.soi} · ${s.walk == null ? "ไม่ทราบเวลาเดิน" : "เดิน " + s.walk + " นาทีจาก BTS อารีย์"}</p>
+      </div>
+    </div>
+    <div>
+      <span class="pill">${baht(s.price)}/คน</span>
+      <span class="pill">${stars(s)} ${s.src || ""}</span>
+      <span class="pill">กลุ่ม ${s.group}/100</span>
+    </div>
+    <dl>
+      <dt>ทำไมเหมาะกับทีม</dt><dd>${s.why}</dd>
+      <dt>ข้อมูลกลุ่ม</dt><dd>${s.groupNote}</dd>
+      <dt class="risk">ข้อควรระวัง</dt><dd>${s.watch}</dd>
+    </dl>
+    <p class="ev"><small>หลักฐาน: ${evLinks(s)}</small></p>
+  </article>`).join("");
+
+/* ---------- Render: Comparison (top 6) ---------- */
+document.getElementById("cmp").innerHTML = RANKED.slice(0,6).map(({s,sc})=>`
+  <article>
+    <h3><span class="rk">${RANKED.indexOf(RANKED.find(r => r.s.n === s.n)) + 1}</span>${s.n} <small style="font-weight:400; color:var(--muted)">· ${f1(sc.total)} คะแนน · ${s.type}</small></h3>
+    <div class="cols">
+      <div class="plus"><b>จุดเด่น</b>${s.uniqueNote}<br>${s.groupNote}</div>
+      <div class="minus"><b>ข้อควรระวัง</b>${s.watch}</div>
+    </div>
+  </article>`).join("");
+
+/* ---------- Render: Full list ---------- */
+document.getElementById("allRows").innerHTML = ROWS.map(({s,sc},i)=>`
+  <tr${s.out ? ' style="opacity:.62"' : ''}>
+    <td class="num">${s.out ? '—' : i+1}</td>
+    <td class="name">${s.n}<small>${s.th} · ${s.soi}</small>${s.out ? '<small style="color:var(--bad)">ไม่ผ่านตัวกรอง: ' + s.out + '</small>' : ''}</td>
+    <td>${s.type}</td>
+    <td class="num">${baht(s.price)}</td>
+    <td>${stars(s)}</td>
+    <td class="num">${Math.round(sc.rating)}</td>
+    <td class="num">${Math.round(sc.group)}</td>
+    <td class="num">${Math.round(sc.price)}</td>
+    <td class="num">${Math.round(sc.travel)}</td>
+    <td class="num">${Math.round(sc.complete)}</td>
+    <td class="num">${Math.round(sc.unique)}</td>
+    <td class="num"><b>${f1(sc.total)}</b></td>
+  </tr>`).join("");
+
+/* ---------- Counts ---------- */
+document.querySelectorAll("#countShops, #countShops2, .n-shops").forEach(el => el.textContent = SHOPS.length);
+document.getElementById("statTop").textContent = f1(RANKED[0].sc.total);
+</script>
+</body>
+</html>
