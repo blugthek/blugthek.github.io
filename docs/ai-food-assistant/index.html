@@ -167,6 +167,7 @@
   .hero-actions a:first-child{background:#f8cb96; border-color:#f8cb96; color:#302116}
   .hero-actions a:hover{text-decoration:underline}
   .hero-actions a:focus-visible{outline:2px solid #fff; outline-offset:3px}
+  .hero .sync-status{margin:-10px 0 20px; color:#ecdccb; font-size:.82rem}
 
   .hero-stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0 0 20px;
     border:1px solid rgba(255,255,255,.16); border-radius:16px; background:rgba(255,255,255,.055); overflow:hidden}
@@ -289,12 +290,13 @@
     <h1>AI Food Assistant<br><span class="h1-sub">ร้านอาหารอารีย์ สำหรับมื้อทีม 8–12 คน</span></h1>
      <p class="lead">ใช้ Gemini ใน Google Sheets รวบรวมข้อมูลร้านย่านอารีย์ แล้วจัดอันดับด้วยเกณฑ์ 100 คะแนน เพื่อแนะนำ 3 ร้านสำหรับมื้อเย็นของทีม</p>
      <div class="hero-actions">
-       <a href="https://docs.google.com/spreadsheets/d/1cSj-BxkCXitmCJqIynZeowscvH8fuHcdGdn1BpvL5VM/edit?gid=0#gid=0">เปิดข้อมูลใน Google Sheets</a>
+       <a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1cSj-BxkCXitmCJqIynZeowscvH8fuHcdGdn1BpvL5VM/edit?gid=1001#gid=1001">เปิดข้อมูลใน Google Sheets</a>
        <a href="https://github.com/blugthek/blugthek.github.io/tree/main/docs/ai-food-assistant">ดูซอร์สโค้ดบน GitHub</a>
      </div>
+     <p class="sync-status" id="syncStatus" role="status">กำลังตรวจข้อมูลจาก Google Sheets…</p>
     <div class="hero-stats" aria-label="Key numbers">
       <div><span class="hero-num" id="countShops">0</span><span class="hero-lab">ร้านในชุดข้อมูล</span></div>
-      <div><span class="hero-num">2</span><span class="hero-lab">แหล่งข้อมูล</span></div>
+      <div><span class="hero-num" id="rankedCount">0</span><span class="hero-lab">ร้านที่จัดอันดับ</span></div>
       <div><span class="hero-num" id="statTop">—</span><span class="hero-lab">คะแนนสูงสุด</span></div>
       <div><span class="hero-num">8–12</span><span class="hero-lab">ขนาดทีม</span></div>
     </div>
@@ -342,8 +344,8 @@
     <ol class="flow">
       <li><b>รวบรวมข้อมูลใน Google Sheets</b><span>ใช้ Gemini ในชีตค้นข้อมูลร้านย่านอารีย์และรวบรวมผลไว้ที่เดียว</span></li>
       <li><b>จัดข้อมูลให้เทียบกันได้</b><span>รวมร้านที่ซ้ำ จัดหมวดอาหาร แปลงราคาเป็นบาทต่อคน และระบุช่องที่ข้อมูลขาด</span></li>
-      <li><b>คัดกรองและให้คะแนน</b><span>คัดร้านที่เหมาะกับมื้อเย็นของทีม แล้วคำนวณคะแนนตามเกณฑ์ 6 หมวดในหน้าเว็บ</span></li>
-      <li><b>เผยแพร่ผลบน GitHub Pages</b><span>สรุป Top 10 และแนะนำ Top 3 พร้อมเหตุผล ข้อควรระวัง และลิงก์อ้างอิง</span></li>
+      <li><b>คัดกรองและให้คะแนน</b><span>หน้าเว็บอ่านแท็บ clean_data คัดร้านที่เหมาะกับมื้อเย็นของทีม แล้วคำนวณคะแนนตามเกณฑ์ 6 หมวด</span></li>
+      <li><b>เผยแพร่ผลบน GitHub Pages</b><span>อัปเดต Top 10 และ Top 3 อัตโนมัติเมื่อเปิดหน้าเว็บและทุกนาทีระหว่างที่เปิดหน้านี้อยู่</span></li>
     </ol>
   </section>
 
@@ -402,8 +404,8 @@
   </section>
 
   <section id="top10">
-    <div class="sec-head"><span class="num">06</span><h2>Top 10 Ranking</h2><p>เรียงตามคะแนนรวม · ลิงก์หลักฐานทุกแถว</p></div>
-    <p class="note" style="margin-bottom:12px"><strong>ตัดออก 5 ร้าน</strong> ที่ไม่ผ่านตัวกรองขั้นต้น: คาเฟ่ที่ไม่มีมื้อเย็น (Nana, Porcupine), ร้านที่เปิดเฉพาะเที่ยง (บ้านพึงชม), ร้านที่เล็กเกิน 10 คน (Poet House, Wraptor) — ยังอยู่ในชุดข้อมูลที่ข้อ 09 พร้อมเหตุผล</p>
+    <div class="sec-head"><span class="num">06</span><h2>Top 10 Ranking</h2><p>เรียงตามคะแนนรวมของร้านที่ผ่านเกณฑ์</p></div>
+    <p class="note" id="rankingNote" style="margin-bottom:12px"></p>
     <div class="scroll">
       <table>
         <thead>
@@ -435,7 +437,7 @@
         <table>
           <thead>
             <tr><th class="num">#</th><th>ร้าน</th><th>ประเภท</th><th class="num">ราคา</th><th>รีวิว</th>
-            <th class="num">รีวิว 25</th><th class="num">กลุ่ม 20</th><th class="num">ราคา 15</th><th class="num">เดิน 15</th><th class="num">ครบ 15</th><th class="num">พิเศษ 10</th><th class="num">รวม</th></tr>
+            <th class="num">รีวิว 25</th><th class="num">กลุ่ม 20</th><th class="num">ราคา 15</th><th class="num">เดิน 15</th><th class="num">ครบ 15</th><th class="num">พิเศษ 10</th><th class="num">รวม</th><th>หลักฐาน</th></tr>
           </thead>
           <tbody id="allRows"></tbody>
         </table>
@@ -455,7 +457,7 @@
       <p>เวลาเปิดปิดของหลายร้านขัดกันเอง (Sasori Chu, Lucky’s Hungry) จึงเขียนเตือนไว้ในช่องข้อควรระวังและไม่ใช้เวลาที่ขัดกันเป็นเหตุผลหลักในการจัดอันดับ</p>
       <p>ข้อมูลจำนวนโต๊ะและห้องส่วนตัวแทบไม่มีในแหล่งสาธารณะ หมวดความเหมาะกับกลุ่มจึงอิงหลักฐานที่มีจริง (ห้องส่วนตัว บุฟเฟ่ต์มีเพดานเวลา ร้านใหญ่) และติดป้ายว่าเป็นการประเมิน</p>
       <h3>ข้อจำกัดของงานรอบนี้</h3>
-      <p>หน้าเว็บใช้ชุดข้อมูลที่บันทึกไว้ตอนจัดทำรายงาน ส่วน Google Sheets เป็นที่รวมข้อมูลที่ใช้ตรวจสอบเพิ่มเติม</p>
+      <p>รายชื่อร้านอัปเดตจากแท็บ <code>clean_data</code> ร้านที่ตรงกับข้อมูลเดิมใช้รายละเอียดกลุ่ม มื้อเย็น และราคาต่อคนจากข้อมูลเดิมประกอบเมื่อชีตยังไม่มีข้อมูลเหล่านี้ ราคาเริ่มต้นในชีตแสดงแยกจากราคาต่อคนและไม่ถูกนำไปคิดคะแนนราคา</p>
       <h3>จะปรับปรุงอะไรในงานชิ้นหน้า</h3>
       <p>บันทึกวันที่ตรวจสอบพร้อมกับราคาและจำนวนรีวิวแต่ละร้าน และยืนยันจำนวนที่นั่งกับร้านโดยตรงก่อนจอง</p>
     </div>
@@ -767,70 +769,78 @@ function scoreOf(s){
   return { rating:r, group:g, price:p, travel:t, complete:c, unique:u, total };
 }
 
-const ROWS = SHOPS.map(s => ({ s, sc: scoreOf(s) })).sort((a,b)=> b.sc.total - a.sc.total);
-const RANKED = ROWS.filter(r => !r.s.out); // ผ่านเงื่อนไขขั้นต้น: เปิดมื้อเย็น และอยู่กลุ่มได้
+const scoreRows = shops => shops.map(s => ({ s, sc: scoreOf(s) })).sort((a,b)=> b.sc.total - a.sc.total);
+const eligibleRows = rows => rows.filter(r => !r.s.out);
+const ROWS = scoreRows(SHOPS);
+const RANKED = eligibleRows(ROWS);
 const f1 = n => n.toFixed(1);
 const baht = p => p == null ? "—" : "฿" + p.toLocaleString("en-US");
-const stars = s => s.rating == null ? "—" : s.rating.toFixed(1) + " · " + s.reviews.toLocaleString("en-US");
+const stars = s => s.rating == null ? "—" : s.rating.toFixed(1) + " · " + (s.reviews?.toLocaleString("en-US") ?? "—");
+const entities = { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" };
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => entities[char]);
 const evLinks = s => s.ev.map(([label,url]) =>
-  '<a href="' + url + '" target="_blank" rel="noopener">' + label + '</a>').join(" · ");
+  `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`).join(" · ") || "—";
+const details = (...fields) => fields.filter(Boolean).map(escapeHtml).join(" · ");
+const priceNote = s => s.startingPrice == null ? escapeHtml(s.priceNote || "—") : `เริ่มต้น ${baht(s.startingPrice)} (จากชีต)`;
 
-/* ---------- Render: Top 10 ---------- */
-document.getElementById("rankRows").innerHTML = RANKED.slice(0,10).map(({s,sc},i)=>`
+function renderReport(rows, ranked) {
+  const ranks = new Map(ranked.map(({s}, index) => [s, index + 1]));
+  /* ---------- Render: Top 10 ---------- */
+  document.getElementById("rankRows").innerHTML = ranked.slice(0,10).map(({s,sc},i)=>`
   <tr>
     <td class="num"><span class="rk">${i+1}</span></td>
-    <td class="name">${s.n}<small>${s.th} · ${s.soi}</small></td>
-    <td>${s.type}</td>
-    <td class="num">${baht(s.price)}<br><small>${s.priceNote || "—"}</small></td>
-    <td>${stars(s)}<br><small>${s.src || "ไม่มีคะแนน"}</small></td>
+    <td class="name">${escapeHtml(s.n)}<small>${details(s.th, s.soi)}</small></td>
+    <td>${escapeHtml(s.type)}</td>
+    <td class="num">${baht(s.price)}<br><small>${priceNote(s)}</small></td>
+    <td>${stars(s)}<br><small>${escapeHtml(s.src || "ไม่มีคะแนน")}</small></td>
     <td class="num">${s.group}</td>
     <td class="num">${s.walk == null ? "—" : s.walk + " น."}</td>
     <td class="num score-cell"><b class="total">${f1(sc.total)}</b><div class="bar"><i style="width:${sc.total}%"></i></div></td>
-    <td>${s.why}</td>
+    <td>${escapeHtml(s.why || "ผ่านเกณฑ์มื้อเย็นและขนาดกลุ่ม")}</td>
     <td><small>${evLinks(s)}</small></td>
   </tr>`).join("");
 
-/* ---------- Render: Top 3 cards ---------- */
-document.getElementById("top3Cards").innerHTML = RANKED.slice(0,3).map(({s,sc},i)=>`
+  /* ---------- Render: Top 3 cards ---------- */
+  document.getElementById("top3Cards").innerHTML = ranked.slice(0,3).map(({s,sc},i)=>`
   <article class="pick ${i===0?"first":""}">
     <span class="medal">อันดับ ${i+1}</span>
     <div class="pick-head">
       <div class="ring" style="--v:${sc.total}"><span>${f1(sc.total)}</span></div>
       <div>
-        <h3>${s.n}</h3>
-        <p class="sub">${s.th} · ${s.type}<br>${s.soi} · ${s.walk == null ? "ไม่ทราบเวลาเดิน" : "เดิน " + s.walk + " นาทีจาก BTS อารีย์"}</p>
+        <h3>${escapeHtml(s.n)}</h3>
+        <p class="sub">${details(s.th, s.type)}<br>${details(s.soi, s.walk == null ? "ไม่ทราบเวลาเดิน" : "เดิน " + s.walk + " นาทีจาก BTS อารีย์")}</p>
       </div>
     </div>
     <div>
-      <span class="pill">${baht(s.price)}/คน</span>
-      <span class="pill">${stars(s)} ${s.src || ""}</span>
+      <span class="pill">${s.price == null ? priceNote(s) : `${baht(s.price)}/คน`}</span>
+      <span class="pill">${stars(s)} ${escapeHtml(s.src)}</span>
       <span class="pill">กลุ่ม ${s.group}/100</span>
     </div>
     <dl>
-      <dt>ทำไมเหมาะกับทีม</dt><dd>${s.why}</dd>
-      <dt>ข้อมูลกลุ่ม</dt><dd>${s.groupNote}</dd>
-      <dt class="risk">ข้อควรระวัง</dt><dd>${s.watch}</dd>
+      <dt>ทำไมเหมาะกับทีม</dt><dd>${escapeHtml(s.why || "ผ่านเกณฑ์มื้อเย็นและขนาดกลุ่ม")}</dd>
+      <dt>ข้อมูลกลุ่ม</dt><dd>${escapeHtml(s.groupNote || "ยังไม่มีรายละเอียด")}</dd>
+      <dt class="risk">ข้อควรระวัง</dt><dd>${escapeHtml(s.watch)}</dd>
     </dl>
     <p class="ev"><small>หลักฐาน: ${evLinks(s)}</small></p>
   </article>`).join("");
 
-/* ---------- Render: Comparison (top 6) ---------- */
-document.getElementById("cmp").innerHTML = RANKED.slice(0,6).map(({s,sc})=>`
+  /* ---------- Render: Comparison (top 6) ---------- */
+  document.getElementById("cmp").innerHTML = ranked.slice(0,6).map(({s,sc},i)=>`
   <article>
-    <h3><span class="rk">${RANKED.indexOf(RANKED.find(r => r.s.n === s.n)) + 1}</span>${s.n} <small style="font-weight:400; color:var(--muted)">· ${f1(sc.total)} คะแนน · ${s.type}</small></h3>
+    <h3><span class="rk">${i+1}</span>${escapeHtml(s.n)} <small style="font-weight:400; color:var(--muted)">· ${f1(sc.total)} คะแนน · ${escapeHtml(s.type)}</small></h3>
     <div class="cols">
-      <div class="plus"><b>จุดเด่น</b>${s.uniqueNote}<br>${s.groupNote}</div>
-      <div class="minus"><b>ข้อควรระวัง</b>${s.watch}</div>
+      <div class="plus"><b>จุดเด่น</b>${details(s.uniqueNote, s.groupNote) || "ยังไม่มีรายละเอียด"}</div>
+      <div class="minus"><b>ข้อควรระวัง</b>${escapeHtml(s.watch)}</div>
     </div>
   </article>`).join("");
 
-/* ---------- Render: Full list ---------- */
-document.getElementById("allRows").innerHTML = ROWS.map(({s,sc},i)=>`
+  /* ---------- Render: Full list ---------- */
+  document.getElementById("allRows").innerHTML = rows.map(({s,sc})=>`
   <tr${s.out ? ' style="opacity:.62"' : ''}>
-    <td class="num">${s.out ? '—' : i+1}</td>
-    <td class="name">${s.n}<small>${s.th} · ${s.soi}</small>${s.out ? '<small style="color:var(--bad)">ไม่ผ่านตัวกรอง: ' + s.out + '</small>' : ''}</td>
-    <td>${s.type}</td>
-    <td class="num">${baht(s.price)}</td>
+    <td class="num">${ranks.get(s) ?? '—'}</td>
+    <td class="name">${escapeHtml(s.n)}<small>${details(s.th, s.soi)}</small>${s.out ? `<small style="color:var(--bad)">ยังไม่จัดอันดับ: ${escapeHtml(s.out)}</small>` : ''}</td>
+    <td>${escapeHtml(s.type)}</td>
+    <td class="num">${baht(s.price)}<br><small>${priceNote(s)}</small></td>
     <td>${stars(s)}</td>
     <td class="num">${Math.round(sc.rating)}</td>
     <td class="num">${Math.round(sc.group)}</td>
@@ -839,11 +849,127 @@ document.getElementById("allRows").innerHTML = ROWS.map(({s,sc},i)=>`
     <td class="num">${Math.round(sc.complete)}</td>
     <td class="num">${Math.round(sc.unique)}</td>
     <td class="num"><b>${f1(sc.total)}</b></td>
+    <td><small>${evLinks(s)}</small></td>
   </tr>`).join("");
 
-/* ---------- Counts ---------- */
-document.querySelectorAll("#countShops, #countShops2, .n-shops").forEach(el => el.textContent = SHOPS.length);
-document.getElementById("statTop").textContent = f1(RANKED[0].sc.total);
+  document.querySelectorAll("#countShops, #countShops2, .n-shops").forEach(el => el.textContent = rows.length);
+  document.getElementById("rankedCount").textContent = ranked.length;
+  document.getElementById("statTop").textContent = ranked.length ? f1(ranked[0].sc.total) : "—";
+  document.getElementById("rankingNote").textContent = ranked.length
+    ? `ผ่านเกณฑ์ ${ranked.length} จาก ${rows.length} ร้าน · ดูเหตุผลของร้านที่ยังไม่จัดอันดับในตารางร้านทั้งหมด`
+    : "ยังไม่มีร้านที่ยืนยันได้ว่าผ่านเกณฑ์ ดูรายละเอียดในตารางร้านทั้งหมด";
+}
+
+renderReport(ROWS, RANKED);
+
+/* ---------- Live clean_data tab ---------- */
+const shopKey = name => name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+const savedByName = new Map(SHOPS.map(shop => [shopKey(shop.n), shop]));
+const savedNameAliases = new Map(Object.entries({
+  "Lay Lao": "Lay Lao Ari",
+  "Sousaku Ari": "SOUSAKU อารีย์",
+  "Thanee Khao Moo Daeng": "ธานี ข้าวหมูแดง–หมูกรอบ",
+  "Khua Kling Pak Sod (Ratchakhru)": "คั่วกลิ้ง+ผักสด ราชครู",
+  "Baan Pueng Chom": "บ้านพึงชม"
+}).map(([sheetName, savedName]) => [shopKey(sheetName), shopKey(savedName)]));
+
+function readSheetShops(responseText) {
+  // Google wraps its Visualization response in a callback. Parse the JSON as data.
+  const payload = responseText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?\s*$/);
+  if (!payload) throw new Error("Unexpected Google Sheets response");
+  const result = JSON.parse(payload[1]);
+  if (result.status !== "ok" || !Array.isArray(result.table?.rows) || !Array.isArray(result.table.cols)) {
+    throw new Error("Google Sheets did not return a table");
+  }
+  const columns = new Map(result.table.cols.map(({label}, index) => [String(label ?? "").trim().toLowerCase().replaceAll("_", " "), index]));
+  const nameColumn = columns.get("restaurant name") ?? columns.get("name");
+  if (nameColumn === undefined) throw new Error("The Sheet needs a Restaurant Name column");
+
+  return result.table.rows.filter(({c}) => String(c?.[nameColumn]?.v ?? "").trim()).map(({c}) => {
+    const cell = (...names) => names.map(name => String(c[columns.get(name)]?.v ?? "").trim()).find(Boolean) || "";
+    const number = (...names) => {
+      const value = cell(...names).replace(/[,฿]/g, "").trim();
+      const num = Number(value);
+      return value && Number.isFinite(num) && num >= 0 ? num : null;
+    };
+    const n = String(c[nameColumn].v).trim();
+    const key = shopKey(n);
+    const saved = savedByName.get(savedNameAliases.get(key) || key);
+    const source = cell("source") || "Google Sheets";
+    const sheetLinks = cell("source url").split("|").flatMap(value => {
+      try {
+        const url = new URL(value.trim());
+        return url.protocol === "https:" || url.protocol === "http:" ? [[source, url.href]] : [];
+      } catch {
+        return [];
+      }
+    });
+    const ev = [...sheetLinks, ...(saved?.ev || []).filter(([, url]) => !sheetLinks.some(([, current]) => current === url))];
+    const dinner = cell("dinner ok").toLowerCase();
+    const confirmed = ["yes", "true", "1"].includes(dinner);
+    const rejected = ["no", "false", "0"].includes(dinner);
+    let out = "";
+    if (rejected) out = cell("filter reason") || saved?.out || "ไม่ผ่านเกณฑ์มื้อเย็นสำหรับกลุ่ม";
+    else if (!confirmed && (!saved || saved.out)) out = saved?.out || "รอยืนยันเวลาเปิดมื้อเย็นและที่นั่งสำหรับกลุ่ม";
+    else if (!ev.length) out = "รอเพิ่มลิงก์แหล่งข้อมูล";
+
+    const rating = number("google rating", "rating");
+    const groupNote = cell("group fit note", "group note") || saved?.groupNote || "";
+    return {
+      n, out, ev,
+      th: cell("name th") || saved?.th || "",
+      type: cell("category", "food type") || saved?.type || "",
+      soi: cell("address", "soi") || saved?.soi || "",
+      startingPrice: number("starting price (thb)"),
+      price: number("price thb per person") ?? saved?.price ?? null,
+      priceNote: cell("price note") || saved?.priceNote || "",
+      rating: rating != null && rating <= 5 ? rating : null,
+      reviews: number("review count"),
+      src: cell("rating platform") || (cell("google rating") ? "Google" : ""),
+      hours: cell("hours") || saved?.hours || "",
+      walk: number("walk min from bts") ?? saved?.walk ?? null,
+      group: clamp(number("group score") ?? saved?.group ?? 0, 0, 100),
+      groupNote,
+      unique: clamp(number("unique score") ?? saved?.unique ?? 0, 0, 100),
+      uniqueNote: cell("unique note") || saved?.uniqueNote || "",
+      why: cell("why") || groupNote,
+      watch: cell("watch") || "ยืนยันเวลาเปิดและจำนวนที่นั่งกับร้านก่อนจอง"
+    };
+  });
+}
+
+if (typeof window !== "undefined") {
+  const sheetUrl = new URL(document.getElementById("sheetLink").href);
+  sheetUrl.pathname = sheetUrl.pathname.replace(/\/edit$/, "/gviz/tq");
+  sheetUrl.search = "?sheet=clean_data&headers=1&tqx=out:json";
+  sheetUrl.hash = "";
+  const status = document.getElementById("syncStatus");
+  let lastRead = "";
+  let lastData = "";
+
+  async function refreshSheet() {
+    try {
+      const response = await fetch(sheetUrl, { cache:"no-store", signal:AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error("Google Sheets HTTP " + response.status);
+      const shops = readSheetShops(await response.text());
+      const data = JSON.stringify(shops);
+      if (data !== lastData) {
+        const rows = scoreRows(shops);
+        renderReport(rows, eligibleRows(rows));
+        lastData = data;
+      }
+      lastRead = new Intl.DateTimeFormat("th-TH", { hour:"2-digit", minute:"2-digit", timeZone:"Asia/Bangkok" }).format(new Date());
+      status.textContent = `ข้อมูลจาก Google Sheets · ตรวจล่าสุด ${lastRead} น. (เวลาไทย)`;
+    } catch {
+      status.textContent = lastRead
+        ? `เชื่อมต่อ Google Sheets ไม่ได้ · แสดงข้อมูลที่ตรวจล่าสุด ${lastRead} น. (เวลาไทย)`
+        : "เชื่อมต่อ Google Sheets ไม่ได้ · แสดงข้อมูลสำรอง";
+    }
+  }
+
+  refreshSheet();
+  window.setInterval(() => { if (!document.hidden) refreshSheet(); }, 60000);
+}
 </script>
 </body>
 </html>
