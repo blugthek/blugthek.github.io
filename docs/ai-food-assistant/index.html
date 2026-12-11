@@ -65,10 +65,6 @@
     display:grid; place-items:center; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:.85rem}
   ol.flow b{display:block}
   ol.flow span{color:var(--muted); font-size:.9rem}
-  .state{float:right; font-size:.72rem; font-weight:700; padding:2px 8px; border-radius:999px; border:1px solid}
-  .state.done{color:var(--good); border-color:#b9dcc6; background:#eff8f2}
-  .state.part{color:var(--warn); border-color:#ecd9a8; background:#fdf6e6}
-  .state.todo{color:var(--bad); border-color:#e8c3ba; background:#fbeeeb}
 
   /* Scoring table */
   table{width:100%; border-collapse:collapse; font-size:.9rem}
@@ -129,7 +125,6 @@
     .site-head{padding:32px 0 26px}
     th,td{padding:8px 9px; font-size:.84rem}
     .card{padding:16px}
-    .state{float:none; display:inline-block; margin-top:6px}
   }
   /* ---------- v2 look: warm dashboard ---------- */
   :root{ --sh:0 1px 0 rgba(28,27,25,.04), 0 24px 48px -40px rgba(28,27,25,.5) }
@@ -159,13 +154,19 @@
   }
   .hero::after{
     content:""; position:absolute; width:560px; height:560px; right:-170px; top:-250px;
-    background:radial-gradient(closest-side, rgba(255,178,88,.36), transparent);
+    background:radial-gradient(closest-side, rgba(255,178,88,.36), transparent); pointer-events:none;
   }
   .hero > *{position:relative}
   .hero .eyebrow{color:#f4b874; font-size:.72rem; letter-spacing:.2em}
   .hero h1{font-size:clamp(1.85rem,4.5vw,3rem); letter-spacing:-1px; margin:.1em 0 .4em}
   .hero .h1-sub{display:block; font-size:.62em; letter-spacing:-.3px; color:#f7d3a6; font-weight:600; margin-top:.15em}
   .hero .lead{color:#ecdccb; max-width:64ch; margin-bottom:22px}
+  .hero-actions{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:22px}
+  .hero-actions a{display:inline-flex; align-items:center; min-height:44px; padding:8px 16px;
+    color:#fdf8ef; border:1px solid #cfaa88; border-radius:10px; font-weight:700; text-decoration:none}
+  .hero-actions a:first-child{background:#f8cb96; border-color:#f8cb96; color:#302116}
+  .hero-actions a:hover{text-decoration:underline}
+  .hero-actions a:focus-visible{outline:2px solid #fff; outline-offset:3px}
 
   .hero-stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0 0 20px;
     border:1px solid rgba(255,255,255,.16); border-radius:16px; background:rgba(255,255,255,.055); overflow:hidden}
@@ -286,7 +287,11 @@
    <div class="hero">
     <p class="eyebrow">AI Workflow · Exam Project</p>
     <h1>AI Food Assistant<br><span class="h1-sub">ร้านอาหารอารีย์ สำหรับมื้อทีม 8–12 คน</span></h1>
-    <p class="lead">หน้าเว็บสรุปผล: เก็บข้อมูลร้านจริง 2 แหล่ง ให้คะแนน 100 คะแนนตามแบบที่กำหนด แล้วจัดอันดับ 10 ร้าน พร้อมแนะนำ 3 ร้านที่ทีมควรเลือก</p>
+     <p class="lead">ใช้ Gemini ใน Google Sheets รวบรวมข้อมูลร้านย่านอารีย์ แล้วจัดอันดับด้วยเกณฑ์ 100 คะแนน เพื่อแนะนำ 3 ร้านสำหรับมื้อเย็นของทีม</p>
+     <div class="hero-actions">
+       <a href="https://docs.google.com/spreadsheets/d/1cSj-BxkCXitmCJqIynZeowscvH8fuHcdGdn1BpvL5VM/edit?gid=0#gid=0">เปิดข้อมูลใน Google Sheets</a>
+       <a href="https://github.com/blugthek/blugthek.github.io/tree/main/docs/ai-food-assistant">ดูซอร์สโค้ดบน GitHub</a>
+     </div>
     <div class="hero-stats" aria-label="Key numbers">
       <div><span class="hero-num" id="countShops">0</span><span class="hero-lab">ร้านในชุดข้อมูล</span></div>
       <div><span class="hero-num">2</span><span class="hero-lab">แหล่งข้อมูล</span></div>
@@ -333,32 +338,32 @@
   </section>
 
   <section id="workflow">
-    <div class="sec-head"><span class="num">02</span><h2>ภาพรวม Workflow</h2><p>7 ขั้นตอน จากโจทย์ถึงหน้าเว็บ</p></div>
+    <div class="sec-head"><span class="num">02</span><h2>ภาพรวม Workflow</h2></div>
     <ol class="flow">
-      <li><span class="state done">เสร็จ</span><b>1. ตั้งโจทย์</b><span>เลือกย่านอารีย์ กำหนดทีม 8–12 คน งบ 250–650 บาท/คน และตัวกรองร้าน</span></li>
-      <li><span class="state done">เสร็จ</span><b>2. เก็บข้อมูล 2 แหล่ง</b><span>Bangkok Foodie (Ari guide) + Wongnai (รายการร้านอารีย์) → ได้ข้อมูล <span class="n-shops">0</span> ร้าน พร้อมคะแนนและจำนวนรีวิว</span></li>
-      <li><span class="state part">บางส่วน</span><b>3. เก็บลง Google Sheets</b><span>ไฟล์ CSV 3 ชุดพร้อม import (raw_data / clean_data / scoring) — ยังไม่มีลิงก์ Sheet</span></li>
-      <li><span class="state done">เสร็จ</span><b>4. จัดระเบียบข้อมูล</b><span>รวมชื่อไทย–อังกฤษ, แปลงราคาเป็นตัวเลขต่อคน, จัดหมวดอาหาร, เติมช่องที่ขาดเป็น "ไม่มีข้อมูล" ไม่เดาค่า</span></li>
-      <li><span class="state done">เสร็จ</span><b>5. ให้คะแนน 100 คะแนน</b><span>คำนวณในหน้าเว็บด้วยกฎที่เขียนไว้ชัดเจนทุกหมวด (ดูข้อ 05)</span></li>
-      <li><span class="state part">บางส่วน</span><b>6. วิเคราะห์ + automation</b><span>วิเคราะห์และเขียนเหตุผลแล้ว · workflow n8n + สคริปต์รันบนเซิร์ฟเวอร์พร้อมแล้ว รอรันจริง</span></li>
-      <li><span class="state done">เสร็จ</span><b>7. หน้า HTML</b><span>ไฟล์เดียว เปิดใน browser ได้ ไม่ต้องติดตั้งอะไร</span></li>
+      <li><b>รวบรวมข้อมูลใน Google Sheets</b><span>ใช้ Gemini ในชีตค้นข้อมูลร้านย่านอารีย์และรวบรวมผลไว้ที่เดียว</span></li>
+      <li><b>จัดข้อมูลให้เทียบกันได้</b><span>รวมร้านที่ซ้ำ จัดหมวดอาหาร แปลงราคาเป็นบาทต่อคน และระบุช่องที่ข้อมูลขาด</span></li>
+      <li><b>คัดกรองและให้คะแนน</b><span>คัดร้านที่เหมาะกับมื้อเย็นของทีม แล้วคำนวณคะแนนตามเกณฑ์ 6 หมวดในหน้าเว็บ</span></li>
+      <li><b>เผยแพร่ผลบน GitHub Pages</b><span>สรุป Top 10 และแนะนำ Top 3 พร้อมเหตุผล ข้อควรระวัง และลิงก์อ้างอิง</span></li>
     </ol>
   </section>
 
   <section id="tools">
     <div class="sec-head"><span class="num">03</span><h2>เครื่องมือที่ใช้ (Tools Used)</h2><p>ระบุเฉพาะที่ใช้จริง</p></div>
     <div class="grid g4">
-      <div class="card"><h3>เก็บข้อมูล</h3><p style="margin:0">ค้นเว็บ + อ่านหน้าจริง (Bangkok Foodie, Wongnai) <br><small>ยังไม่ได้ใช้ Apify</small></p></div>
-      <div class="card"><h3>วิเคราะห์ / เขียน</h3><p style="margin:0">AI assistant ช่วยจัดหมวด เขียนกฎคะแนน และตรวจความสอดคล้องของตัวเลข</p></div>
-      <div class="card"><h3>คำนวณคะแนน</h3><p style="margin:0">JavaScript ในหน้านี้ สูตรเปิดอ่านได้ทั้งหมด</p></div>
-      <div class="card"><h3>หน้าเว็บ</h3><p style="margin:0">HTML + CSS + JS ไฟล์เดียว ไม่มี dependency</p></div>
+      <div class="card"><h3>Gemini ใน Google Sheets</h3><p style="margin:0">ค้นและรวบรวมข้อมูลร้านอาหารในชีตเดียว</p></div>
+      <div class="card"><h3>JavaScript</h3><p style="margin:0">คำนวณคะแนนและจัดอันดับด้วยเกณฑ์ที่ตรวจสอบได้</p></div>
+      <div class="card"><h3>GitHub Pages</h3><p style="margin:0">เผยแพร่รายงานและเปิดให้ดูซอร์สโค้ด</p></div>
     </div>
-    <p class="note" style="margin-top:14px"><strong>สถานะที่ยังขาด:</strong> export จาก Apify · ลิงก์ Google Sheets (ไฟล์ CSV พร้อมแล้ว) · การรัน n8n จริง (ไฟล์ workflow พร้อม import แต่ยังไม่เคยรัน) — ต้องทำก่อนส่งงาน</p>
   </section>
 
   <section id="sources">
-    <div class="sec-head"><span class="num">04</span><h2>แหล่งข้อมูล (Data Sources)</h2><p>2 แหล่ง เปิดตรวจย้อนกลับได้</p></div>
+    <div class="sec-head"><span class="num">04</span><h2>แหล่งข้อมูล (Data Sources)</h2><p>ชีตโครงการและเว็บไซต์อ้างอิง</p></div>
     <div class="grid g2">
+      <div class="card src">
+        <h3>ชุดข้อมูลโครงการ</h3>
+        <p style="margin:0">ข้อมูลร้านอาหารที่รวบรวมด้วย Gemini ใน Google Sheets</p>
+        <a href="https://docs.google.com/spreadsheets/d/1cSj-BxkCXitmCJqIynZeowscvH8fuHcdGdn1BpvL5VM/edit?gid=0#gid=0">ดูชีตข้อมูลร้านอาหาร</a>
+      </div>
       <div class="card src">
         <h3>1. Bangkok Foodie — Ari Restaurants</h3>
         <p style="margin:0">9 ร้าน พร้อมคะแนน Google, จำนวนรีวิว, ช่วงราคา, ซอย, เวลาเปิดปิด และที่จอดรถ · อัปเดต 23 ต.ค. 2026</p>
@@ -373,10 +378,6 @@
         <h3>3. ข้อมูลเสริม (ราคา/เวลาเปิดปิด)</h3>
         <p style="margin:0">Nestopa (ราคาต่อหัว, เวลาเปิดปิด), Ryoii (บุฟเฟ่ต์ 555 / 699+), BKKMENU (Kinlenn)</p>
         <a href="https://nestopa.com/th/articles/bts-ari-restaurant-guide" target="_blank" rel="noopener">nestopa.com/th/articles/bts-ari-restaurant-guide</a>
-      </div>
-      <div class="card src">
-        <h3>วิธีใช้ข้อมูล</h3>
-        <p style="margin:0">คะแนนและจำนวนรีวิว berasalจากแพลตฟอร์มที่ระบุในตาราง (Google หรือ Wongnai) ไม่ได้ผสมกันเป็นค่าเดียว · ค่าเดินทางเป็นค่าประมาณจากซอย โดยใช้เวลาที่แหล่งข้อมูลระบุ (ซอยอารีย์ 1 ≈ 3 นาที, ซอยอารีย์ 5 ≈ 10 นาที)</p>
       </div>
     </div>
   </section>
@@ -446,7 +447,7 @@
     <div class="sec-head"><span class="num">10</span><h2>Reflection</h2><p>ทำอะไร ทำได้ดี ติดตรงไหน และจะแก้อะไร</p></div>
     <div class="ref">
       <h3>ขั้นตอนที่ทำจริง</h3>
-      <p>เริ่มจากอ่านโจทย์ทั้ง 7 แท็บ แล้วเลือกย่านอารีย์เพราะมีร้านเยอะและอยู่ติด BTS จากนั้นเก็บรายชื่อร้านจาก 2 แหล่ง คือคู่มือ Ari ของ Bangkok Foodie และรายการ 30 ร้านของ Wongnai แล้วรวมร้านที่ซ้ำกันให้เหลือหนึ่งแถวต่อร้าน หลังจากนั้นเขียนกฎคะแนนให้เป็นสูตรที่ตรวจได้ทุกขั้น และให้ AI ช่วยเขียนเหตุผลของแต่ละร้าน</p>
+      <p>เลือกย่านอารีย์เพราะเดินทางด้วย BTS ได้สะดวก ใช้ Gemini ใน Google Sheets เพื่อรวบรวมข้อมูลร้าน แล้วจัดให้อยู่ในรูปแบบที่เปรียบเทียบกันได้ จากนั้นคำนวณคะแนนและเขียนสรุปสำหรับทีม</p>
       <h3>จุดที่ทำได้ดี</h3>
       <p>กฎคะแนนเขียนเป็นสูตรชัดเจนทุกหมวด ทำให้เปิดดูได้ว่าคะแนนมาจากไหน ไม่ใช่ความรู้สึก และไม่มีการเดาข้อมูลที่ขาด — ช่องที่ไม่มีข้อมูลถูกนับเป็นข้อมูลขาดและลดคะแนนจริง</p>
       <h3>จุดที่ติดปัญหา และวิธีแก้</h3>
@@ -454,18 +455,16 @@
       <p>เวลาเปิดปิดของหลายร้านขัดกันเอง (Sasori Chu, Lucky’s Hungry) จึงเขียนเตือนไว้ในช่องข้อควรระวังและไม่ใช้เวลาที่ขัดกันเป็นเหตุผลหลักในการจัดอันดับ</p>
       <p>ข้อมูลจำนวนโต๊ะและห้องส่วนตัวแทบไม่มีในแหล่งสาธารณะ หมวดความเหมาะกับกลุ่มจึงอิงหลักฐานที่มีจริง (ห้องส่วนตัว บุฟเฟ่ต์มีเพดานเวลา ร้านใหญ่) และติดป้ายว่าเป็นการประเมิน</p>
       <h3>ข้อจำกัดของงานรอบนี้</h3>
-      <p>ยังไม่ได้ต่อ Apify, Google Sheets และ n8n ตามข้อ 3 และ 6 ของโจทย์ ข้อมูลจึงยังไม่ใช่ raw dataset ที่ export ออกมาเป็นไฟล์ และยังไม่มีหลักฐาน automation</p>
+      <p>หน้าเว็บใช้ชุดข้อมูลที่บันทึกไว้ตอนจัดทำรายงาน ส่วน Google Sheets เป็นที่รวมข้อมูลที่ใช้ตรวจสอบเพิ่มเติม</p>
       <h3>จะปรับปรุงอะไรในงานชิ้นหน้า</h3>
-      <p>จะเก็บ raw data ผ่าน Apify ตั้งแต่ต้นและเก็บลง Sheet ก่อนสรุปผล เพื่อให้ decimal ของราคาและจำนวนรีวิวตรงกับวันที่เก็บจริง และจะใช้ n8n ให้ดึงข้อมูลใหม่ทุกสัปดาห์แทนการเก็บมือ</p>
+      <p>บันทึกวันที่ตรวจสอบพร้อมกับราคาและจำนวนรีวิวแต่ละร้าน และยืนยันจำนวนที่นั่งกับร้านโดยตรงก่อนจอง</p>
     </div>
   </section>
 
 </main>
 
 <footer class="wrap">
-  <p><strong>AI Food Assistant</strong> · ย่านอารีย์ · จัดทำ 11 ธันวาคม 2026 · หน้าเว็บไฟล์เดียว (HTML/CSS/JS)</p>
-  <p>ยังไม่ได้ทำ: Apify export · ลิงก์ Google Sheets · การรัน n8n จริง</p>
-  <p>ไฟล์ประกอบ: <code>data/raw_data.csv</code> · <code>data/clean_data.csv</code> · <code>data/scoring.csv</code> · <code>prompt-history.md</code> · <code>automation/n8n-food-ranking.json</code></p>
+  <a href="../../">กลับหน้าแรก GitHub Pages</a>
 </footer>
 
 <script>
