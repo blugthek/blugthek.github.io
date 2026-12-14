@@ -61,7 +61,7 @@
 
     <section id="prices" class="tool-section panel">
       <h2>Price table</h2>
-      <p class="section-caption">Franky Paid prices are per awarded unit and listed by ItemOption. Estimated gem amounts use the workbook rate.</p>
+      <p class="section-caption">Prices are per awarded unit and listed by ItemOption. Hover over a reference price to see its source and any quantity requirement.</p>
       <label for="price-search">Item name or base ID</label>
       <div class="search-bar">
         <input id="price-search" type="search" placeholder="e.g. Palladium Orb or 33555312" disabled autocomplete="off">
@@ -79,7 +79,7 @@
 
     <section id="ev" class="tool-section panel">
       <h2>Reward table EV</h2>
-      <p class="section-caption">Paste reward rows from the Item dashboard, Excel, or Sheets. When an exact ItemOption price exists, the calculation uses it.</p>
+      <p class="section-caption">Paste reward rows from the Item dashboard, Excel, or Sheets. The calculator uses the matching ItemOption and checks Amount for quantity-specific prices.</p>
       <form id="ev-form">
         <label for="ev-paste">Paste reward rows</label>
         <textarea id="ev-paste" rows="5" spellcheck="false" placeholder="ItemKind&#9;ItemIndex&#9;ItemOption&#9;DurationIndex&#9;Stackable&#9;Itemmove&#9;Item Name&#9;Amount&#9;Period"></textarea>

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09",
+  "updated": "2026-12-14",
   "currency": "THB",
   "forceGem": {
     "median": 0.0061,
@@ -68,10 +68,13 @@
       { "thb": 61, "itemOption": "1", "note": "Franky Paid · Chaos Safeguard - Epaulet x1" }
     ],
     "3337": [
-      { "thb": 122, "itemOption": "1", "note": "Franky Paid · Pet Untrain Kit (Option Selective) x1" }
+      { "thb": 122, "itemOption": "1", "note": "Franky Paid · Pet Untrain Kit (Option Selective) x1" },
+      { "thb": 350, "itemOption": "5", "note": "Monthly Rebate · Pet Untrain Kit (Option Selective) x5" }
     ],
     "33558041": [
-      { "thb": 54.9, "itemOption": "1", "note": "Franky Paid · Soulstone Reset Scroll x1" }
+      { "thb": 54.9, "itemOption": "1", "note": "Franky Paid · Soulstone Reset Scroll x1" },
+      { "thb": 95, "itemOption": "2", "note": "Monthly Rebate · Soul Stone Reset Scroll x2" },
+      { "thb": 250, "itemOption": "5", "note": "Monthly Rebate · Soul Stone Reset Scroll x5" }
     ],
     "33558393": [
       { "thb": 36.6, "itemOption": "1", "note": "Franky Paid · Merit Medal Support Order - Gold Insignia x1" }
@@ -89,22 +92,27 @@
       { "thb": 5, "itemOption": "1", "note": "Franky Paid · Alchemy Vision Book: แปรสภาพ - High x1" }
     ],
     "33556180": [
-      { "thb": 6, "itemOption": "20", "note": "Franky Paid · Inner Orb x20" }
+      { "thb": 6, "itemOption": "20", "note": "Franky Paid · Inner Orb x20" },
+      { "thb": 10, "itemOption": "100", "note": "Monthly Rebate · Inner Orb x100" }
     ],
     "33555598": [
-      { "thb": 6.1, "itemOption": "2", "note": "Franky Paid · GM's Blessing (Lv. 3) Holy Water x2" }
+      { "thb": 6.1, "itemOption": "2", "note": "Franky Paid · GM's Blessing (Lv. 3) Holy Water x2" },
+      { "thb": 5, "itemOption": "30", "note": "Monthly Rebate · GM's Blessing (Lv. 3) Holy Water x30" }
     ],
     "33558270": [
       { "thb": 2.033333333333333, "itemOption": "642", "note": "Franky Paid · Amp. Master Potion x2" }
     ],
     "3588": [
-      { "thb": 6.1, "itemOption": "1", "note": "Franky Paid · Superior Odd Circle x1" }
+      { "thb": 6.1, "itemOption": "1", "note": "Franky Paid · Superior Odd Circle x1" },
+      { "thb": 8, "itemOption": "3", "note": "Monthly Rebate · Superior odd circle x3" }
     ],
     "33555425": [
-      { "thb": 1, "itemOption": "2", "note": "Franky Paid · Extreme Holy Water (15 min.) x2" }
+      { "thb": 1, "itemOption": "2", "note": "Franky Paid · Extreme Holy Water (15 min.) x2" },
+      { "thb": 5, "itemOption": "50", "note": "Monthly Rebate · Extreme Holy Water (15 min.) x50" }
     ],
     "33555418": [
-      { "thb": 1, "itemOption": "2", "note": "Franky Paid · Heroic Holy Water (15 min.) x2" }
+      { "thb": 1, "itemOption": "2", "note": "Franky Paid · Heroic Holy Water (15 min.) x2" },
+      { "thb": 5, "itemOption": "50", "note": "Monthly Rebate · Heroic Holy Water (15 min.) x50" }
     ],
     "33557585": [
       { "thb": 1.6666666666666667, "itemOption": "2", "note": "Franky Paid · Universal Attack UP (Lv.2) x2" }
@@ -120,6 +128,109 @@
     ],
     "3105": [
       { "thb": 1, "itemOption": "5", "note": "Franky Paid · Fury Potion (Lv.4) x5" }
+    ],
+    "67109378": [
+      { "thb": 30, "itemOption": "0", "note": "Monthly Rebate · [Costume] Fruit Festival Face Yellow" }
+    ],
+    "67109375": [
+      { "thb": 30, "itemOption": "805320696", "note": "Monthly Rebate · [Costume] Fruit Festival Yellow Chaos upgrade 10 (Max Critical Rate+7%) (Critical Rate+6%)" }
+    ],
+    "33558179": [
+      { "thb": 30, "itemOption": "805321944", "note": "Monthly Rebate · [Costume] Halloween Surprise - Force Wing Chaos upgrade 10 (Critical DMG+11%) (Penetration+45)" }
+    ],
+    "33556888": [
+      { "thb": 30, "itemOption": "805320917", "note": "Monthly Rebate · [Vehicle Costume] Liberty Chirpy Chaos upgrade 10 (Critical DMG+9%) (Penetration+30)" }
+    ],
+    "33557695": [
+      { "thb": 50, "itemOption": "0", "note": "Monthly Rebate · Blessing Bead - AXP UP(1000%) (1 วัน)" }
+    ],
+    "33557692": [
+      { "thb": 30, "itemOption": "0", "note": "Monthly Rebate · Blessing Bead - EXP UP(1000%) (1 วัน)" }
+    ],
+    "1382": [
+      { "thb": 17, "itemOption": "9", "note": "Monthly Rebate · Blessing Bead - Plus (1 วัน)" },
+      { "thb": 54, "itemOption": "10", "note": "Monthly Rebate · Blessing Bead - Plus (3 วัน)" }
+    ],
+    "33555379": [
+      { "thb": 21, "itemOption": "9", "note": "Monthly Rebate · Blessing Bead - Superior (1 วัน)" },
+      { "thb": 65, "itemOption": "10", "note": "Monthly Rebate · Blessing Bead - Superior (3 วัน)" }
+    ],
+    "33557694": [
+      { "thb": 50, "itemOption": "0", "note": "Monthly Rebate · Blessing Bead - WExp UP(1000%) (1 วัน)" }
+    ],
+    "33558200": [
+      { "thb": 140, "itemOption": "0", "note": "Monthly Rebate · Chaos Diamond Effector" }
+    ],
+    "33558201": [
+      { "thb": 130, "itemOption": "0", "note": "Monthly Rebate · Chaos Emerald Effector" }
+    ],
+    "33558198": [
+      { "thb": 127, "itemOption": "0", "note": "Monthly Rebate · Chaos Ruby Effector" }
+    ],
+    "33558336": [
+      { "thb": 130, "itemOption": "2", "note": "Monthly Rebate · Chaos Safeguard - Clothing Costume x2" }
+    ],
+    "33558344": [
+      { "thb": 112, "itemOption": "2", "note": "Monthly Rebate · Chaos Safeguard - Force Wing Costume x2" }
+    ],
+    "33558340": [
+      { "thb": 128, "itemOption": "2", "note": "Monthly Rebate · Chaos Safeguard - Vehicle Costume x2" }
+    ],
+    "33558199": [
+      { "thb": 188, "itemOption": "0", "note": "Monthly Rebate · Chaos Sapphire Effector" }
+    ],
+    "33555959": [
+      { "thb": 100, "itemOption": "0", "note": "Monthly Rebate · Divine Converter - Armor" }
+    ],
+    "33555960": [
+      { "thb": 39, "itemOption": "0", "note": "Monthly Rebate · Divine Converter - Bike" }
+    ],
+    "33555958": [
+      { "thb": 70, "itemOption": "0", "awardAmount": "2", "note": "Monthly Rebate · Divine Converter - Weapon (Amount 2)" },
+      { "thb": 61, "itemOption": "0", "awardAmount": "3", "note": "Monthly Rebate · Divine Converter - Weapon (Amount 3)" }
+    ],
+    "33556074": [
+      { "thb": 47, "itemOption": "1", "note": "Monthly Rebate · Enchant Safeguard (Divine)" }
+    ],
+    "650": [
+      { "thb": 5, "itemOption": "30", "note": "Monthly Rebate · Fury Potion(Lv.3) x30" }
+    ],
+    "33558043": [
+      { "thb": 40, "itemOption": "20", "note": "Monthly Rebate · GM's Blessing (Lv.5) x20" }
+    ],
+    "33556165": [
+      { "thb": 10, "itemOption": "10", "note": "Monthly Rebate · Holy Water of Resistance (15 นาที) x10" }
+    ],
+    "33556128": [
+      { "thb": 70, "itemOption": "0", "note": "Monthly Rebate · Honor Medal Reset Scroll (Option Selective)" }
+    ],
+    "33555048": [
+      { "thb": 108, "itemOption": "10", "note": "Monthly Rebate · Hyper Odd Circle x10" },
+      { "thb": 75, "itemOption": "5", "note": "Monthly Rebate · Hyper Odd Circle x5" }
+    ],
+    "33558394": [
+      { "thb": 300, "itemOption": "10", "note": "Monthly Rebate · Merit Medal Support Order - Platinum Insignia x10" }
+    ],
+    "33554961": [
+      { "thb": 150, "itemOption": "30", "note": "Monthly Rebate · Merit Medal x30" }
+    ],
+    "33558040": [
+      { "thb": 72, "itemOption": "300", "note": "Monthly Rebate · Soulstone Powder x300" }
+    ],
+    "33557586": [
+      { "thb": 30, "itemOption": "30", "note": "Monthly Rebate · Universal Attack UP (Lv.3) x30" }
+    ],
+    "33557592": [
+      { "thb": 30, "itemOption": "30", "note": "Monthly Rebate · Universal Buff Time UP (Lv.3) x30" }
+    ],
+    "33557589": [
+      { "thb": 30, "itemOption": "30", "note": "Monthly Rebate · Universal Defense UP (Lv.3) x30" }
+    ],
+    "33556525": [
+      { "thb": 5, "itemOption": "1000", "note": "Monthly Rebate · คูปอง x1000" }
+    ],
+    "33556828": [
+      { "thb": 445, "itemOption": "5", "note": "Monthly Rebate · ลดเวลา (1D) - Platinum Insignia x5" }
     ]
   }
 }

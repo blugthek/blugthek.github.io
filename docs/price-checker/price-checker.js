@@ -99,11 +99,17 @@
         return { ...item, unit: null, value: null, status: 'Needs an ItemIndex and Amount' };
       }
       const entries = pricesById.get(String(item.index)) ?? [];
-      const exact = item.option === null ? [] : entries.filter(entry => entry.itemOption === item.option);
-      const prices = (exact.length ? exact : entries.filter(entry => entry.itemOption == null)).map(thbValue);
+      const amount = String(item.amount);
+      const applicable = entries.filter(entry => entry.awardAmount == null || entry.awardAmount === amount);
+      const exact = item.option === null ? [] : applicable.filter(entry => entry.itemOption === item.option);
+      const matches = exact.length ? exact : applicable.filter(entry => entry.itemOption == null);
+      const tier = matches.filter(entry => entry.awardAmount === amount);
+      const prices = (tier.length ? tier : matches).map(thbValue);
       if (!prices.length) {
         const status = entries.length
-          ? item.option === null ? 'Enter ItemOption for this item' : 'No price for ItemOption ' + item.option
+          ? item.option === null ? 'Enter ItemOption for this item'
+            : entries.some(entry => entry.itemOption === item.option)
+              ? 'No price for Amount ' + amount : 'No price for ItemOption ' + item.option
           : 'No price in prices.json';
         return { ...item, unit: null, value: null, status };
       }
@@ -177,11 +183,14 @@
     const note = typeof raw.note === 'string' ? raw.note : '';
     const option = parseUnsigned(raw.itemOption);
     if (raw.itemOption != null && option === null) return [];
+    const amount = parseUnsigned(raw.awardAmount);
+    if (raw.awardAmount != null && (amount === null || amount === 0n)) return [];
     const itemOption = option === null ? null : String(option);
+    const awardAmount = amount === null ? null : String(amount);
     for (const [key, type] of [['thb', 'thb'], ['gems', 'gems']]) {
       if (raw[key] === undefined || raw[key] === null || raw[key] === '') continue;
       const value = Number(raw[key]);
-      if (Number.isFinite(value) && value >= 0) entries.push({ type, value, note, local, itemOption });
+      if (Number.isFinite(value) && value >= 0) entries.push({ type, value, note, local, itemOption, awardAmount });
     }
     return entries;
   }
@@ -314,9 +323,10 @@
   function exportData() {
     const items = {};
     for (const [id, entries] of pricesById) {
-      items[id] = entries.map(({ type, value, note, itemOption }) => {
+      items[id] = entries.map(({ type, value, note, itemOption, awardAmount }) => {
         const out = { [type === 'gems' ? 'gems' : 'thb']: value };
         if (itemOption != null) out.itemOption = itemOption;
+        if (awardAmount != null) out.awardAmount = awardAmount;
         if (note) out.note = note;
         return out;
       });
@@ -435,7 +445,10 @@
       const parsed = bulk.parseRewardRows($('ev-paste').value)
         .map(row => bulk.fillRewardRow(row, kind, catalogue, periods));
       evRaw = parsed.map(row => {
-        const index = parseUnsigned(row[1]);
+        const pastedIndex = parseUnsigned(row[1]);
+        const itemKind = parseUnsigned(row[0]);
+        const decoded = itemKind === null ? null : kind.decodeItemKind(itemKind).ItemIndex;
+        const index = !catalogue.has(String(pastedIndex)) && catalogue.has(String(decoded)) ? decoded : pastedIndex;
         const option = parseUnsigned(row[2]);
         return { index, option: option === null ? null : String(option),
           name: row[6].trim() || itemName(index), amount: parseUnsigned(row[7]) };
