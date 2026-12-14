@@ -19,6 +19,9 @@
   const builder = $('reward-builder-form');
   const builderResult = $('builder-result');
   const builderButton = $('add-reward');
+  const builderOption = $('reward-option');
+  const beadAvailability = $('reward-bead-availability');
+  beadAvailability.append(...Array.from($('reward-duration').options, option => option.cloneNode(true)));
   let tools;
   let rows = [];
   let checked = [];
@@ -62,7 +65,7 @@
   }
 
   function updateEpic(row) {
-    const text = tools.bulk.rewardEpicPreview(rowValues(row), tools.optionCodec, tools.kind);
+    const text = tools.bulk.rewardEpicPreview(rowValues(row), tools.optionCodec, tools.kind, tools.catalogue);
     row.epic.textContent = text;
     row.epic.hidden = !text;
   }
@@ -254,17 +257,24 @@
   });
 
   function updateBuilderOptionLabel() {
+    const index = $('reward-item-id').value.trim();
     const potion = globalThis.cabalItemKind?.AmpMasterPotion;
-    $('reward-option-label').textContent = potion && $('reward-item-id').value.trim() === String(potion.itemIndex)
-      ? 'ItemOption (' + potion.itemOption + ' for x' + potion.quantity + ')'
-      : $('reward-stackable').checked ? 'Stack quantity (ItemOption)' : 'ItemOption';
+    const bead = tools?.bulk.isTimedBead(index, tools.catalogue) ?? false;
+    $('reward-option-label').textContent = bead ? 'Item availability (ItemOption)'
+      : potion && index === String(potion.itemIndex) ? 'ItemOption (' + potion.itemOption + ' for x' + potion.quantity + ')'
+        : $('reward-stackable').checked ? 'Stack quantity (ItemOption)' : 'ItemOption';
+    $('reward-duration-label').textContent = bead ? 'Buff duration (DurationIndex)' : 'Period / DurationIndex';
+    builderOption.disabled = builderOption.hidden = bead;
+    beadAvailability.disabled = beadAvailability.hidden = !bead;
   }
 
+  builder.addEventListener('focusin', () => loadTools().then(updateBuilderOptionLabel)
+    .catch(() => builderStatus('Could not load reward data.', true)), { once: true });
   $('reward-item-id').addEventListener('input', updateBuilderOptionLabel);
   $('reward-stackable').addEventListener('change', event => {
     const stackable = event.target.checked;
     updateBuilderOptionLabel();
-    if (stackable && $('reward-option').value === '0') $('reward-option').value = '1';
+    if (stackable && !builderOption.disabled && builderOption.value === '0') builderOption.value = '1';
   });
 
   builder.addEventListener('input', () => builderStatus(''));

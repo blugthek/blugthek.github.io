@@ -5,11 +5,11 @@
     'Itemmove', 'Item Name', 'Amount', 'Period'];
   const headerNames = [
     ['itemkind', 'kind'], ['itemindex', 'itemid', 'index'], ['itemoption', 'option'],
-    ['durationindex', 'periodindex'], ['stackable'], ['itemmove', 'itemmovable', 'movable'],
+    ['durationindex', 'itemduration', 'periodindex'], ['stackable'], ['itemmove', 'itemmovable', 'movable'],
     ['itemname', 'displayname', 'name'], ['amount', 'amt', 'count'], ['period', 'duration', 'ระยะเวลา'],
   ];
   const exportHeader = '[EventInventoryItem]\tKind\tOption\tPeriod\tCount';
-  const periodLabel = /^(?:ถาวร|permanent|\d+\s*(?:วัน|ชั่วโมง|นาที|days?|hours?|minutes?))$/i;
+  const periodLabel = /^(?:ถาวร|permanent|\d+\s*(?:วัน|ชั่วโมง|นาที|days?|hours?|hrs?|minutes?|mins?)\.?)$/i;
   const yesNo = /^(?:yes|no)$/i;
   const tailLayouts = [
     [4, 5, 6, 7, 8], // Stackable, Itemmove, Name, Amount, Period
@@ -185,11 +185,26 @@
   function durationValue(text, durations) {
     const value = text.normalize('NFKC').trim();
     if (/^(?:ถาวร|permanent)$/i.test(value)) return durations.Permanent;
-    const parts = /^(\d+)\s*(วัน|ชั่วโมง|นาที|days?|hours?|minutes?)$/i.exec(value);
+    const parts = /^(\d+)\s*(วัน|ชั่วโมง|นาที|days?|hours?|hrs?|minutes?|mins?)\.?$/i.exec(value);
     if (!parts) return undefined;
     const [, amount, unit] = parts;
-    const family = /^(?:วัน|day)/i.test(unit) ? 'Day' : /^(?:ชั่วโมง|hour)/i.test(unit) ? 'Hour' : 'Minute';
+    const family = /^(?:วัน|day)/i.test(unit) ? 'Day' : /^(?:ชั่วโมง|hour|hr)/i.test(unit) ? 'Hour' : 'Minute';
     return durations[family + Number(amount)];
+  }
+
+  function isTimedBead(itemIndex, catalogue) {
+    // Stat and service buff beads. Wing rentals and storage unlocks have their own options.
+    const index = typeof itemIndex === 'string' ? integer(itemIndex) : itemIndex;
+    return catalogue?.get(String(index))?.some(name =>
+      /^blessing bead\s*-\s*(?:(?:(?:force wing|skill|pet)\s+)?exp|axp|wexp|(?:box\s+)?drop rate|plus|superior|supreme|ultimate|alz bomb rate|t point)\b/i.test(name)) ?? false;
+  }
+
+  function namedBuffDuration(name, durations) {
+    const normalized = name.normalize('NFKC');
+    const suffix = /(?:\(\s*(\d+\s*[\p{L}\p{M}.]+)\s*\)|\s+(\d+\s*[\p{L}\p{M}.]+))\s*$/u.exec(normalized);
+    if (!suffix) return {};
+    const duration = durationValue(suffix[1] ?? suffix[2], durations);
+    return duration === undefined ? {} : { duration, base: normalized.slice(0, suffix.index).trimEnd() };
   }
 
   function rewardPeriods(codec) {
@@ -218,12 +233,18 @@
     }
     if (!completed[7]) completed[7] = '1';
 
-    if (!completed[3] && completed[8]) {
+    const bead = isTimedBead(index, catalogue);
+    const periodField = bead ? 2 : 3;
+    if (!completed[periodField] && completed[8]) {
       const duration = durationValue(completed[8], codec.DurationIndex);
+      if (duration !== undefined) completed[periodField] = String(duration);
+    }
+    if (bead && !completed[3]) {
+      const { duration } = namedBuffDuration(splitRewardName(completed[6]).name, codec.DurationIndex);
       if (duration !== undefined) completed[3] = String(duration);
     }
     if (!completed[8]) {
-      const duration = integer(completed[3]);
+      const duration = integer(completed[periodField]);
       if (duration !== null) completed[8] = periods.get(Number(duration)) ?? '';
     }
     return completed;
@@ -234,10 +255,11 @@
     if (index === null) throw new Error('Enter a valid base Item ID.');
     const kind = codec.encodeItemKind(index, details.modifiers);
     const potion = codec.AmpMasterPotion;
+    const bead = isTimedBead(index, catalogue);
     const input = integer(details.itemOption.trim());
     const option = index === potion?.itemIndex && details.stackable && input === potion.quantity ? potion.itemOption : input;
-    if (option === null || (details.stackable && option < 1n)) {
-      throw new Error(details.stackable ? 'Enter a positive stack quantity.' : 'Enter a valid ItemOption.');
+    if (option === null || (details.stackable && !bead && option < 1n)) {
+      throw new Error(details.stackable && !bead ? 'Enter a positive stack quantity.' : 'Enter a valid ItemOption.');
     }
     return fillRewardRow([
       String(kind), String(index), String(option), details.duration,
@@ -281,9 +303,13 @@
     else if (names && !names.length) flag('review', [1], 'The catalogue has no name for this ID.');
 
     const potion = index === codec.AmpMasterPotion?.itemIndex ? codec.AmpMasterPotion : null;
-    const quantity = /([\s\u00a0]*[x×]\s*)(\d{1,3}(?:,\d{3})+|\d+)\s*$/i.exec(name);
+    const bead = isTimedBead(index, catalogue);
+    const buff = bead ? namedBuffDuration(name, codec.DurationIndex) : {};
+    const baseDisplayName = buff.base ?? name;
+    const quantity = /([\s\u00a0]*[x×]\s*)(\d{1,3}(?:,\d{3})+|\d+)\s*$/i.exec(baseDisplayName);
     const namedQuantity = quantity ? BigInt(quantity[2].replace(/,/g, '')) : null;
-    const knownOption = Boolean(potion && kind === potion.itemKind && option === potion.itemOption);
+    const validDuration = code => code !== null && Object.values(codec.DurationIndex).includes(Number(code));
+    const knownOption = (bead && validDuration(option)) || Boolean(potion && kind === potion.itemKind && option === potion.itemOption);
     if (potion && option !== null) {
       const isPotionName = names?.some(alias => nameKey(alias) === nameKey(quantity ? name.slice(0, quantity.index) : name));
       if (option === potion.itemOption) {
@@ -308,13 +334,13 @@
       flag('review', [6], 'Item Name is empty.');
     } else if (names?.length) {
       const keys = names.map(nameKey);
-      if (!keys.includes(nameKey(name)) && !keys.includes(nameKey(displayName))) {
+      if (!keys.includes(nameKey(baseDisplayName)) && !keys.includes(nameKey(displayName))) {
         const upgrade = /(?:\(\s*(?:Chaos\s+)?Upgrade\s*\+\s*(\d+)\s*\)|\s*\+\s*(\d+))\s*$/i.exec(name);
         const suffix = quantity ?? upgrade;
-        const baseName = suffix ? name.slice(0, suffix.index) : name;
+        const baseName = suffix ? baseDisplayName.slice(0, suffix.index) : baseDisplayName;
         if (!keys.includes(nameKey(baseName))) {
           flag('review', [6], 'Catalogue name: ' + names[0] + (names.length > 1 ? ' (and other aliases)' : '') + '.');
-        } else if (!potion && quantity && /^yes$/i.test(stackable) && option !== null && namedQuantity !== option) {
+        } else if (!potion && !bead && quantity && /^yes$/i.test(stackable) && option !== null && namedQuantity !== option) {
           flag('error', [2, 6], 'Stack quantity in Item Name differs from ItemOption ' + option + '.');
         } else if (upgrade && decoded && BigInt(upgrade[1] ?? upgrade[2]) !== BigInt(decoded.upgradeLevel)) {
           flag('error', [0, 6], 'Upgrade in Item Name differs from decoded +' + decoded.upgradeLevel + '.');
@@ -330,7 +356,27 @@
       }
     }
 
-    if (duration !== null) {
+    if (bead) {
+      if (option !== null && !validDuration(option)) {
+        flag('review', [2], 'Bead ItemOption is outside the supplied item availability duration table.');
+      } else if (option !== null) {
+        const periodIndex = durationValue(period, codec.DurationIndex);
+        if (periodIndex === undefined) {
+          flag('review', [8], 'Period label could not be matched to the bead item availability table.');
+        } else if (BigInt(periodIndex) !== option) {
+          const label = new Map(rewardPeriods(codec)).get(Number(option));
+          flag('mismatch', [2, 8], 'For this bead, Period describes item availability and maps to ItemOption ' + periodIndex + '.',
+            [{ field: 2, label: 'Set ItemOption to ' + periodIndex + ' (keep the Period label)', value: String(periodIndex) },
+              { field: 8, label: 'Set Period to "' + label + '" (keep the ItemOption)', value: label }]);
+        }
+      }
+      if (duration !== null && !validDuration(duration)) {
+        flag('review', [3], 'Bead DurationIndex is outside the supplied buff duration table.');
+      } else if (duration !== null && buff.duration !== undefined && BigInt(buff.duration) !== duration) {
+        flag('mismatch', [3, 6], 'The buff duration in the bead name maps to DurationIndex ' + buff.duration + '.',
+          [{ field: 3, label: 'Set DurationIndex to ' + buff.duration + ' (keep the name)', value: String(buff.duration) }]);
+      }
+    } else if (duration !== null) {
       const periodIndex = durationValue(period, codec.DurationIndex);
       if (!Object.values(codec.DurationIndex).includes(Number(duration))) {
         flag('review', [3], 'DurationIndex is outside the supplied duration table.');
@@ -344,9 +390,14 @@
     return { errors, notes, diagnostics, knownOption, fields: errors.length ? null : [kind, option, duration, amount].map(String) };
   }
 
-  function rewardEpicPreview(row, codec, kindCodec) {
+  function rewardEpicPreview(row, codec, kindCodec, catalogue) {
     const { name, stats } = splitRewardName(row[6]);
     const [index, option] = [integer(row[1].trim()), integer(row[2].trim())];
+    if (kindCodec && isTimedBead(index, catalogue)) {
+      const periods = new Map(rewardPeriods(kindCodec));
+      const label = code => code === null ? '—' : periods.get(Number(code)) ?? 'Unmapped ' + code;
+      return 'Item available: ' + label(option) + ' · Buff lasts: ' + label(integer(row[3]));
+    }
     const potion = kindCodec?.AmpMasterPotion;
     if (index === potion?.itemIndex) {
       return option === potion.itemOption ? 'Recorded ItemOption ' + option + ' · x' + potion.quantity + ' per award' : '';
@@ -384,7 +435,7 @@
     }).join('\t')).join('\r\n');
   }
 
-  const api = { columns, parseDelimitedRows, rewardHeaderOrder, parseRewardRows, splitRewardName, rewardPeriods, fillRewardRow, buildRewardRow,
+  const api = { columns, parseDelimitedRows, rewardHeaderOrder, parseRewardRows, splitRewardName, rewardPeriods, isTimedBead, fillRewardRow, buildRewardRow,
     checkRewardRow, rewardEpicPreview, buildRewardExport, buildExcelRows };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.cabalBulkRewards = api;

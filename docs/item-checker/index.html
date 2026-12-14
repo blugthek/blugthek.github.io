@@ -205,8 +205,10 @@
           <label>Divine<input name="divine" type="number" min="0" max="15" value="0" required></label>
         </div>
         <div class="field-grid">
-          <label><span id="reward-option-label">ItemOption</span><input id="reward-option" name="itemOption" value="0" required autocomplete="off"></label>
-          <label>Period / DurationIndex<select id="reward-duration" name="duration" required>
+          <label><span id="reward-option-label">ItemOption</span><input id="reward-option" name="itemOption" value="0" required autocomplete="off">
+            <select id="reward-bead-availability" name="itemOption" required hidden disabled></select>
+          </label>
+          <label><span id="reward-duration-label">Period / DurationIndex</span><select id="reward-duration" name="duration" required>
               <option value="0">ถาวร · 0</option>
               <option value="1">1 ชั่วโมง · 1</option>
               <option value="2">2 ชั่วโมง · 2</option>
@@ -256,7 +258,7 @@
 
     <section id="rewards" class="tool-section">
       <h2>Bulk reward QA</h2>
-      <p class="section-caption">Paste Excel, Sheets, or Markdown rows. Blank Amount defaults to 1, and known durations fill the Period label.</p>
+      <p class="section-caption">Paste Excel, Sheets, or Markdown rows. Blank Amount defaults to 1. For timed Blessing Beads, Period shows item availability and DurationIndex sets the buff duration.</p>
       <div class="panel bulk-panel">
         <form id="bulk-import">
           <label for="bulk-paste">Paste reward rows</label>

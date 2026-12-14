@@ -8,6 +8,20 @@ require('../docs/item-checker/catalog.js');
 
 const catalogue = new Map(globalThis.cabalItemCatalog.items);
 
+test('maps bead duration corrections to the right spreadsheet columns', () => {
+  const csv = [
+    'Item Kind,Item Index,ItemOption,ItemDuration,Stackable,Display Name,ระยะเวลา,Amt,Itemmove',
+    '33561791,33557695,12,9,No,Blessing Bead - AXP UP(1000%) (1 วัน),7 วัน,1,No',
+    '33561791,33557695,12,9,No,Blessing Bead - AXP UP(1000%) (1 วัน),3 วัน,1,No',
+    '5016,920,9,10,No,Blessing Bead - Drop Rate (50%) 12hours,1 วัน,1,No',
+  ].join('\n');
+  const report = audit.checkSheet(audit.rewardRows(csv, bulk), bulk, kind, catalogue);
+  assert.deepEqual(report.rows[0].diagnostics, []);
+  assert.deepEqual(report.audits, []);
+  assert.deepEqual(report.rows[1].diagnostics[0].fixes.map(({ cell, value }) => [cell, value]), [['C3', '10'], ['G3', '7 วัน']]);
+  assert.deepEqual(report.rows[2].diagnostics[0].fixes.map(({ cell, value }) => [cell, value]), [['D4', '8']]);
+});
+
 test('uses the Amp. Master Potion exception in Sheets and offers recorded corrections', () => {
   const csv = [
     bulk.columns.join(','),

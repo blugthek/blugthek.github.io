@@ -10,6 +10,30 @@ const catalogue = new Map(globalThis.cabalItemCatalog.items);
 const coupon = ['50337837', '33556525', '1250', '12', 'Yes', 'No', 'คูปอง x1,250', '1', '7 วัน'];
 const orb = ['1082365477744', '33555312', '0', '0', 'No', 'No', 'Palladium Orb +20', '1', 'ถาวร'];
 
+test('fills and exports a bead using separate availability and buff timers', () => {
+  const bead = ['33561791', '33557695', '0', '9', 'Yes', 'No', 'Blessing Bead - AXP UP(1000%) (1 วัน)', '1', 'ถาวร'];
+  const fill = row => rewards.fillRewardRow(row, kind, catalogue);
+  const check = row => rewards.checkRewardRow(row, kind, catalogue);
+
+  const partial = [...bead];
+  partial[1] = partial[2] = partial[3] = '';
+  assert.deepEqual(fill(partial), bead);
+  assert.deepEqual(check(bead).diagnostics, []);
+  assert.equal(check(bead).knownOption, true);
+  assert.match(rewards.rewardEpicPreview(bead, optionCodec, kind, catalogue), /Item available: ถาวร · Buff lasts: 1 วัน/);
+  assert.match(rewards.buildRewardExport([check(bead)]), /0\t33561791\t0\t9\t1$/);
+
+  const built = rewards.buildRewardRow({ itemIndex: bead[1], itemOption: '0', duration: '9',
+    amount: '1', stackable: true, movable: false, name: bead[6], modifiers: { accountsBelonging: true } }, kind, catalogue);
+  assert.deepEqual(built, bead);
+  const dropRate = ['5016', '920', '9', '8', 'No', 'No', 'Blessing Bead - Drop Rate (50%) 12hours', '1', '1 วัน'];
+  assert.deepEqual(check(dropRate).diagnostics, []);
+  dropRate[3] = '9';
+  assert.deepEqual(check(dropRate).diagnostics[0].fields, [3, 6]);
+  // Wing rentals use a different layout from timed buff beads.
+  assert.deepEqual(check(['6342', '2246', '5', '12', 'No', 'No', 'Blessing Bead - Platinum Wing', '1', '7 วัน']).diagnostics, []);
+});
+
 test('keeps the recorded Amp. Master Potion x2 option separate from award Amount', () => {
   const row = ['33562366', '33558270', '642', '0', 'Yes', 'No', 'Amp. Master Potion x2', '15', 'ถาวร'];
   const check = row => rewards.checkRewardRow(row, kind, catalogue);
