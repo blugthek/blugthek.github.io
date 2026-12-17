@@ -3,6 +3,16 @@
 .rk-workspace #rk-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rk-wide { grid-column: 1 / -1; }
 .rk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .8rem; }
+.rk-servers { min-width: 0; margin: 1rem 0; padding: .7rem .8rem; border: 1px solid var(--border); border-radius: .55rem; }
+.rk-servers legend { padding-inline: .3rem; font-weight: 650; }
+.rk-server-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rk-server-choices label { display: inline-flex; gap: .45rem; align-items: center; padding: .45rem .65rem; border: 1px solid var(--border); border-radius: .4rem; cursor: pointer; }
+.rk-server-choices label:has(input:checked) { border-color: var(--accent); color: var(--accent-soft); }
+.rk-server-choices input { width: auto; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+.rk-servers details { margin-top: .6rem; }
+.rk-servers summary { width: fit-content; color: var(--accent-soft); cursor: pointer; }
+.rk-servers details .rk-actions { margin-top: .5rem; }
+#rk-server-name { width: min(100%, 12rem); }
 .rk-split { justify-content: space-between; margin-bottom: .85rem; }
 .rk-output textarea { display: block; margin-block: .6rem; tab-size: 4; }
 .rk-detail { margin-top: .8rem; }

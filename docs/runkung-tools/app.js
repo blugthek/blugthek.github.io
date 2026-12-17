@@ -99,7 +99,7 @@
         field('serials', 'ItemSerial values'), field('logCode', 'Log codes'), ...timeFields, field('limit', 'Row limit', 'number')]
         .map(definition => ({ ...definition, only: ['search'] }))] },
     resdb: { title: 'RESDB lookups', hint: 'SQL Server. Select a snapshot date to look up inventory or Alz balances.', fields: [
-      select('layout', 'Report', [choice('items', 'Inventory and owners'), choice('alz', 'Alz balances')]), field('server', 'Server'),
+      select('layout', 'Report', [choice('items', 'Inventory and owners'), choice('alz', 'Alz balances')]),
       field('snapshot', 'Snapshot date', 'date'), field('users', 'UserNum values'), field('itemIds', 'ItemIndex values', 'text', '', ['items']),
       field('upgrade', 'UpCore', 'number', '', ['items']), field('top', 'Ranking limit', 'number', '', ['alz']),
       field('minAlz', 'Minimum Alz', 'text', '', ['alz'])] },
@@ -141,12 +141,10 @@
     return store().audit.find(entry => entry.id === id && entry.tool === tool && entry.input && typeof entry.output === 'string');
   }
 
-  function formValues(form) {
-    return Object.fromEntries(new FormData(form));
-  }
-
   function setupQuery() {
     const form = $('rk-form'), fields = $('rk-fields'), picker = $('rk-mode'), output = $('rk-result');
+    const choices = $('rk-server-choices'), serverNameInput = $('rk-server-name');
+    const customServer = $('rk-custom-server'), serverError = $('rk-server-error');
     const parser = globalThis.cabalBulkRewards;
     const restored = restoreEntry('query');
     let current;
@@ -160,20 +158,47 @@
       }
     }
 
+    function addServerChoice(server, selected) {
+      const label = element('label', server);
+      const input = element('input');
+      const single = current === 'resdb';
+      input.type = single ? 'radio' : 'checkbox';
+      input.name = single ? 'server' : 'servers';
+      input.value = server;
+      input.checked = selected;
+      label.prepend(input);
+      choices.append(label);
+      return input;
+    }
+
+    function drawServers(values) {
+      const single = current === 'resdb';
+      const saved = single ? values.server : values.servers;
+      const selections = Array.isArray(saved) ? saved : String(saved || config.servers[0]).split(/[\s,]+/);
+      const selected = selections.map(engine.serverName).filter(Boolean);
+      if (single && !selected.length) selected.push(config.servers[0]);
+      const servers = new Set([...config.servers, ...(store().drafts.customServers ?? []), ...selected]);
+      $('rk-server-label').textContent = single ? 'Server' : 'Servers';
+      choices.replaceChildren();
+      for (const server of servers) addServerChoice(server, selected.includes(server));
+      customServer.open = false;
+      serverError.hidden = true;
+      serverNameInput.value = '';
+    }
+
     function draw(mode, replay) {
       const report = reports[mode];
       current = mode;
       picker.value = mode;
       $('rk-description').textContent = report.hint;
-      const shared = mode === 'resdb' ? [] : [field('from', 'First day', 'date'), field('to', 'Last day', 'date'),
-        field('servers', 'Servers (comma separated)')];
-      const placeholders = { servers: config.servers.join(', '), server: config.servers[0],
-        logCode: config.logCodes[mode === 'users' ? 'items' : mode], nations: config.combat.nations.join(', ') };
+      const shared = mode === 'resdb' ? [] : [field('from', 'First day', 'date'), field('to', 'Last day', 'date')];
+      const placeholders = { logCode: config.logCodes[mode === 'users' ? 'items' : mode], nations: config.combat.nations.join(', ') };
       const values = { startTime: '00:00:00', limit: mode === 'items' || mode === 'search' ? 5000 : 50000,
         ...(replay?.input ?? store().drafts[mode]) };
       fields.replaceChildren(...[...shared, ...report.fields].map(definition => control({ ...definition,
         placeholder: placeholders[definition.id] ? 'Default: ' + placeholders[definition.id] : definition.placeholder,
       }, values[definition.id])));
+      drawServers(values);
       switchFields();
       output.value = replay?.output ?? '';
       generated = replay;
@@ -181,9 +206,47 @@
       status('rk-status', replay ? 'Restored from local audit.' : '');
     }
 
-    function saveDraft() {
-      const input = formValues(form);
-      if (!updateStore(data => { data.drafts[current] = input; })) status('rk-status', 'Browser storage is unavailable.', true);
+    function formValues() {
+      const data = new FormData(form);
+      const input = Object.fromEntries(data);
+      if (current !== 'resdb') input.servers = data.getAll('servers');
+      return input;
+    }
+
+    function saveDraft(server) {
+      const input = formValues();
+      if (!updateStore(data => {
+        data.drafts[current] = input;
+        if (server && !config.servers.includes(server)) {
+          data.drafts.customServers = [...new Set([...(data.drafts.customServers ?? []), server])];
+        }
+      })) status('rk-status', 'Browser storage is unavailable.', true);
+    }
+
+    function invalidateOutput() {
+      generated = null;
+      output.value = '';
+      $('rk-copy').disabled = true;
+      status('rk-status', '');
+    }
+
+    function selectCustomServer() {
+      const server = engine.serverName(serverNameInput.value);
+      if (!server) {
+        status('rk-server-error', 'Enter a server name such as SERVER05.', true);
+        serverError.hidden = false;
+        serverNameInput.focus();
+        return;
+      }
+      const input = Array.from(choices.querySelectorAll('input')).find(option => option.value === server)
+        ?? addServerChoice(server, true);
+      input.checked = true;
+      customServer.open = false;
+      serverError.hidden = true;
+      serverNameInput.value = '';
+      input.focus();
+      invalidateOutput();
+      saveDraft(server);
     }
 
     for (const [name, report] of Object.entries(reports)) {
@@ -202,22 +265,27 @@
       if (event.target.name === 'layout') switchFields();
       saveDraft();
     });
-    fields.addEventListener('input', () => {
-      generated = null;
-      output.value = '';
-      $('rk-copy').disabled = true;
-      status('rk-status', '');
+    fields.addEventListener('input', invalidateOutput);
+    choices.addEventListener('change', () => {
+      invalidateOutput();
+      saveDraft();
+    });
+    $('rk-server-add').addEventListener('click', selectCustomServer);
+    serverNameInput.addEventListener('input', () => { serverError.hidden = true; });
+    serverNameInput.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      selectCustomServer();
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      const input = formValues(form);
-      if (!input.servers) input.servers = config.servers.join(', ');
-      if (!input.server) input.server = config.servers[0];
+      const input = formValues();
       if (!input.nations) input.nations = config.combat.nations.join(', ');
       if (!input.logCode && ['items', 'users', 'dungeons'].includes(current)) {
         input.logCode = String(config.logCodes[current === 'users' ? 'items' : current]);
       }
       try {
+        if (current !== 'resdb' && !input.servers.length) throw new Error('Select at least one server.');
         output.value = engine.query(current, input, config, parser);
         generated = { mode: current, input, output: output.value };
         $('rk-copy').disabled = false;

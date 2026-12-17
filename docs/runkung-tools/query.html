@@ -22,6 +22,18 @@
       <form class="panel" id="rk-form">
         <label>Report<select id="rk-mode" required></select></label>
         <p id="rk-description" class="hint"></p>
+        <fieldset class="rk-servers">
+          <legend id="rk-server-label">Servers</legend>
+          <div class="rk-server-choices" id="rk-server-choices"></div>
+          <details id="rk-custom-server">
+            <summary>Add server</summary>
+            <div class="rk-actions">
+              <input id="rk-server-name" aria-label="Custom server name" placeholder="SERVER05" autocomplete="off" spellcheck="false">
+              <button type="button" id="rk-server-add">Add</button>
+            </div>
+            <p id="rk-server-error" class="hint" role="status" hidden></p>
+          </details>
+        </fieldset>
         <div id="rk-fields" class="field-grid"></div>
         <button type="submit" class="primary" id="rk-run" disabled>Generate SQL</button>
       </form>

@@ -79,11 +79,16 @@
     return value.length === 5 ? value + ':00' : value;
   }
 
+  function serverName(value) {
+    const server = String(value ?? '').trim().toUpperCase();
+    return serverPattern.test(server) ? server : '';
+  }
+
   function context(input) {
     const from = date(input.from), to = date(input.to);
     requireValue(from <= to && (to - from) / day < 366, 'Choose a date range of 1–366 days.');
-    const servers = unique(String(input.servers ?? '').toUpperCase().trim().split(/[\s,]+/).filter(Boolean));
-    requireValue(servers.length && servers.every(server => serverPattern.test(server)), 'Enter server names such as SERVER01.');
+    const servers = unique(String(input.servers ?? '').split(/[\s,]+/).filter(Boolean).map(serverName));
+    requireValue(servers.length && servers.every(Boolean), 'Select server names such as SERVER01.');
     const tables = [];
     for (let time = from; time <= to; time += day) {
       const date = iso(time);
@@ -254,8 +259,8 @@
   }
 
   function resdbReport(input, config) {
-    const server = String(input.server || '').toUpperCase().trim();
-    requireValue(serverPattern.test(server), 'Enter a server such as SERVER01.');
+    const server = serverName(input.server);
+    requireValue(server, 'Select a server such as SERVER01.');
     const stamp = iso(date(input.snapshot)).slice(5).replace('-', '');
     const location = ms(config.resdb.prefix + server + '_' + stamp) + '.' + ms(config.resdb.schema) + '.';
     const users = inList('[UserNum]', numbers(input.users, 'UserNum'));
@@ -353,7 +358,7 @@
     return { rows, waveRows };
   }
 
-  const api = { validateConfig, query, planSpawn, splitSheet };
+  const api = { validateConfig, query, planSpawn, splitSheet, serverName };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.runKungEngine = api;
 })();

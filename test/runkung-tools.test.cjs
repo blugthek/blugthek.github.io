@@ -26,6 +26,10 @@ test('log search preserves 64-bit serial IDs and validates dates, servers, and c
   const sql = query('search', { serials: '18446744073709551615', layout: 'search' });
   assert.match(sql, /`ItemSerial` IN \(18446744073709551615\)/);
   assert.match(sql, /`datetime` < '2026-12-11 00:00:00'/);
+  const selected = query('search', { layout: 'tables', servers: ['SERVER03'] });
+  assert.match(selected, /SERVER03_261209/);
+  assert.doesNotMatch(selected, /SERVER01/);
+  assert.throws(() => query('search', { layout: 'tables', servers: [] }), /server names/);
   assert.throws(() => query('search', { layout: 'tables', from: '2026-02-30' }), /valid dates/);
   assert.throws(() => query('search', { layout: 'tables', servers: 'unknown server' }), /server names/);
   const settings = structuredClone(config);
